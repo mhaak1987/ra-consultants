@@ -1,5 +1,5 @@
 (function(){"use strict";
-var BUILD="261229143731";
+var BUILD="261229152836";
 var $=function(i){return document.getElementById(i)}, app=$("app"), nav=$("nav"), DAY=864e5, KEEP=60, SITE=/^https?:/.test(location.protocol)?location.href.split("#")[0].split("?")[0]:"https://mhaak1987.github.io/ra-consultants/";
 function has(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
 
