@@ -1,5 +1,5 @@
 (function(){"use strict";
-var BUILD="261229152836";
+var BUILD="261229162258";
 var $=function(i){return document.getElementById(i)}, app=$("app"), nav=$("nav"), DAY=864e5, KEEP=60, SITE=/^https?:/.test(location.protocol)?location.href.split("#")[0].split("?")[0]:"https://mhaak1987.github.io/ra-consultants/";
 function has(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
 
@@ -72,6 +72,7 @@ var STEPS=[
   {k:"securityOther",r:"Security, detail",l:"What is the other security?",t:"text",oth:1,e:"Enter the security",show:function(){return(v("security")||[]).indexOf("Other")>-1}},
   {k:"fs",l:"Financial statements available",t:"select",o:["None yet","Management accounts","Audited accounts"],half:1,e:"Choose what is available"},
   {k:"fsYear",l:"Latest year available",t:"select",o:[String(Y),String(Y-1),String(Y-2),"Older"],half:1,e:"Choose the year",show:function(){return v("fs")&&v("fs")!=="None yet"}},
+  {k:"fsPrev",r:"Previous years available",l:"Previous years’ statements available",t:"select",o:["None","1 previous year","2 previous years","3 or more"],half:1,e:"Choose what is available",show:function(){return v("fs")&&v("fs")!=="None yet"}},
   {k:"existing",r:"Existing financing",l:"Does the business have existing financing?",t:"yn",e:"Choose Yes or No"}]},
  {name:"Finish",f:[]}];
 function facFields(i){var p="x"+i+"_";return[
@@ -141,10 +142,11 @@ function sweep(){var n=Date.now(),hit=0;Object.keys(A.list).forEach(function(i){
 function drop(i){delete A.list[i];A.gone.push(i);if(!A.uid)A.gone=A.gone.slice(-50)}
 
 /* ---------- document list ---------- */
+var FSP={"":["Latest year, and previous years if available","تازہ ترین سال، اور پچھلے سال اگر موجود ہوں"],"None":["Latest year","تازہ ترین سال"],"1 previous year":["Latest year and 1 previous year","تازہ ترین سال اور اس سے پچھلا 1 سال"],"2 previous years":["Latest year and 2 previous years","تازہ ترین سال اور اس سے پچھلے 2 سال"],"3 or more":["Latest year and 3 previous years","تازہ ترین سال اور اس سے پچھلے 3 سال"]};
 function docs(c){
- var x=c.v,L=[{id:"bank",en:"Bank statements",enh:"All business accounts, last 12 months",ur:"بینک اسٹیٹمنٹس",urh:"تمام کاروباری اکاؤنٹس، پچھلے 12 ماہ"},
+ var x=c.v,L=[{id:"bank",en:"Bank statements",enh:"All business accounts, last 2 years, or since opening",ur:"بینک اسٹیٹمنٹس",urh:"تمام کاروباری اکاؤنٹس، پچھلے 2 سال، یا اکاؤنٹ کھلنے سے اب تک"},
  {id:"tax",en:"Income tax returns",enh:"Last 3 years, or the years available",ur:"انکم ٹیکس ریٹرنز",urh:"پچھلے 3 سال، یا جتنے سال کے موجود ہوں"}];
- if(x.fs&&x.fs!=="None yet")L.push({id:"fs",en:"Latest financial statements",enh:"Audited or not audited",ur:"تازہ ترین فنانشل اسٹیٹمنٹس",urh:"آڈٹ شدہ یا بغیر آڈٹ"});
+ if(x.fs&&x.fs!=="None yet"){var pr=FSP[x.fsPrev]||FSP[""];L.push({id:"fs",en:"Financial statements",enh:pr[0]+", audited or not audited",ur:"فنانشل اسٹیٹمنٹس",urh:pr[1]+"، آڈٹ شدہ یا بغیر آڈٹ"})}
  L.push({id:"fig",en:"One-page business figures",enh:"Sales, purchases, main expenses, stock, receivables and payables",ur:"ایک صفحے پر کاروباری اعداد",urh:"فروخت، خریداری، بڑے اخراجات، اسٹاک، وصولیاں اور واجبات"});
  var f=FORM[x.form],known=f&&x.form!=="Other";
  L.push({id:"reg",en:f?f[1]:"Business registration proof",enh:known?"Proof of business registration":"Any document that shows the business is registered",ur:f?f[2]:"کاروبار کی رجسٹریشن کا ثبوت",urh:known?"کاروبار کی رجسٹریشن کا ثبوت":"کوئی بھی دستاویز جس سے رجسٹریشن ظاہر ہو",need:f?f[3]:[]});
@@ -159,10 +161,10 @@ function later(ms){clearTimeout(timer);timer=setTimeout(flush,ms)}
 function payload(c){
  var x=c.v,L=docs(c),o={action:"save",id:c.id,key:c.key,ct:c.ct,consent:true,website:trap},w=pending(c);
  o.progress=L.length-w.length+" of "+L.length+" received";o.due=c.due;
- ["bankerName","bank","branch","city","bankerPhone","business","years","turnover","gp","np","ntnStatus","ntn","salesTax","contact","clientPhone","purpose","tenor","amount","fs","fsYear","existing"].forEach(function(k){o[k]=c.ns[k]?"Not sure":x[k]==null?"":x[k]});
+ ["bankerName","bank","branch","city","bankerPhone","business","years","turnover","gp","np","ntnStatus","ntn","salesTax","contact","clientPhone","purpose","tenor","amount","fs","fsYear","fsPrev","existing"].forEach(function(k){o[k]=c.ns[k]?"Not sure":x[k]==null?"":x[k]});
  o.form=x.form==="Other"&&x.formOther?"Other: "+x.formOther:x.form;function oth(k){return x[k]==="Other"&&x[k+"Other"]?"Other: "+x[k+"Other"]:x[k]}
  o.sector=oth("sector");o.purpose=oth("purpose");o.security=(x.security||[]).map(function(q){return q==="Other"&&x.securityOther?"Other: "+x.securityOther:q}).join(", ");
- if(o.ntnStatus!=="Available")o.ntn="";if(o.fs==="None yet")o.fsYear="";
+ if(o.ntnStatus!=="Available")o.ntn="";if(o.fs==="None yet")o.fsYear=o.fsPrev="";
  o.taxAuth=o.salesTax==="Yes"?(x.taxAuth||[]).join(", "):"";o.held=(x.held||[]).join(", ");
  o.facilities=o.existing==="Yes"?c.fac.map(function(i){var p="x"+i+"_";return{bank:x[p+"bank"],type:oth(p+"type"),outstanding:c.ns[p+"out"]?"Not sure":x[p+"out"],monthly:c.ns[p+"pay"]?"Not sure":x[p+"pay"],ends:x[p+"ends"]}}):[];
  o.pending=w.map(function(d){return d.en}).join(", ");
@@ -648,9 +650,9 @@ function guest(){
  var who=CV&&[CV.banker,CV.bank,CV.branch].join(", "),num=CV?mobile(CV.phone):"";
  if(CV){
   if(CV.business)G.v.b=CV.business;
-  var L=docs({v:{form:CV.form.indexOf("Other")===0?"Other":CV.form,fs:CV.fs,existing:CV.existing}}).filter(function(d){return d.id!=="fig"});L.push({id:"other",en:ct.other,ur:ct.other,enh:"",urh:""});
+  var L=docs({v:{form:CV.form.indexOf("Other")===0?"Other":CV.form,fs:CV.fs,fsPrev:CV.fsPrev,existing:CV.existing}}).filter(function(d){return d.id!=="fig"});L.push({id:"other",en:ct.other,ur:ct.other,enh:"",urh:""});
   add(el("h1",{},ct.h,el("bdi",{text:CV.business})),el("p",{class:"lead",style:"color:inherit"},el("bdi",{text:who}),ct.by),
-   el("ul",{class:"docs up"},L.map(function(d){var n=(CV.files||{})[d.id],got=n||CV.received.indexOf(d.en+" (")>-1,note=el("span",{class:"fn"+(got?" fine":""),role:"status",text:got?ct.sent+(n?" ("+n+")":""):""}),inp=el("input",{type:"file",multiple:true,accept:ACC,tabindex:"-1","aria-hidden":"true",class:"fi"}),b=el("button",{type:"button",class:"btn slim"+(got?" sec":""),"aria-label":(got?ct.more:ct.up)+": "+(ur?d.ur:d.en),onclick:function(){inp.click()}},got?ct.more:ct.up);
+   el("ul",{class:"docs up"},L.map(function(d){var n=(CV.files||{})[d.id],got=n||CV.received.toLowerCase().indexOf(d.en.toLowerCase()+" (")>-1,note=el("span",{class:"fn"+(got?" fine":""),role:"status",text:got?ct.sent+(n?" ("+n+")":""):""}),inp=el("input",{type:"file",multiple:true,accept:ACC,tabindex:"-1","aria-hidden":"true",class:"fi"}),b=el("button",{type:"button",class:"btn slim"+(got?" sec":""),"aria-label":(got?ct.more:ct.up)+": "+(ur?d.ur:d.en),onclick:function(){inp.click()}},got?ct.more:ct.up);
     inp.onchange=async function(){if(!inp.files.length)return;b.disabled=true;var bad=0,f=await sendFiles({id:id,t:tk},d.id,inp.files,function(t,e){bad=e||bad;note.className="fn"+(e?" now":"");note.textContent=t});b.disabled=false;inp.value="";if(f){CV.files=f;if(!bad)guest()}};
     return el("li",{class:"ur0"},el("span",{},el("b",{text:ur?d.ur:d.en}),(ur?d.urh:d.enh)&&el("small",{text:ur?d.urh:d.enh}),note),b,inp)})),
    el("h2",{style:"margin-top:34px;font-size:23px",text:t.h}),el("p",{class:"lead",text:t.s}))}
