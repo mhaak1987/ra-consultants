@@ -1,5 +1,5 @@
 /* Keeps a copy of the page on the phone, so it opens without internet. Holds only the page itself, never client details. */
-var V="270102093835",C="ra-"+V,Q="?v="+V,L=["config.js"+Q,"app.js"+Q,"auth.js"+Q,"manifest.webmanifest","icon-192.png","logo.png","mark.png"];
+var V="270102132012",C="ra-"+V,Q="?v="+V,L=["config.js"+Q,"app.js"+Q,"auth.js"+Q,"manifest.webmanifest","icon-192.png","logo.png","mark.png"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){
   return fetch("./",{cache:"reload"}).then(function(r){return r.clone().text().then(function(t){
    if(!r.ok||t.indexOf("app.js"+Q)<0)throw new Error("page and copy differ");   // the site is mid-update: try again on the next visit

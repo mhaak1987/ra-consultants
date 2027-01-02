@@ -32,7 +32,7 @@ try {
       await p.goto(site + "#/" + s); await p.waitForTimeout(350);
       ok(`${w} px: ${s || "home"}`, await p.locator("h1").count() === 1 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
-    await p.goto(site + "#/add/1"); await p.locator(".nav .btn").click(); ok(`${w} px: empty form is refused`, (await p.locator("h1").innerText()) !== "Sales and tax");
+    await p.goto(site + "#/add/1"); await p.locator(".nav .btn").click(); ok(`${w} px: empty form is refused`, (await p.locator("h1").innerText()) === "New client" && await p.locator(".f .err:visible").count() > 0);
     ok(`${w} px: no faults`, !faults.length, faults.join(" | "));
     if (w === 360) { await p.goto(site); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500); await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(600); ok("opens without internet", await p.locator("h1").count() === 1); }
     await ctx.close();

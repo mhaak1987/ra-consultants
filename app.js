@@ -1,5 +1,5 @@
 (function(){"use strict";
-var BUILD="270102093835";
+var BUILD="270102132012";
 var $=function(i){return document.getElementById(i)}, app=$("app"), nav=$("nav"), DAY=864e5, KEEP=60, SITE=/^https?:/.test(location.protocol)?location.href.split("#")[0].split("?")[0]:"https://mhaak1987.github.io/ra-consultants/";
 function has(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
 
@@ -46,15 +46,16 @@ var BANKER=[
 var STEPS=[
  {name:"The client",f:[
   {k:"business",l:"Business name",t:"text",e:"Enter the business name"},
-  {k:"contact",l:"Client\u2019s name",t:"text",half:1,opt:1},
+  {k:"contact",l:"Client\u2019s name",t:"text",half:1,e:"Enter the client\u2019s name"},
   {k:"clientPhone",l:"Client\u2019s WhatsApp number",t:"tel",half:1,e:"Enter the client\u2019s mobile number"},
-  {k:"_note",t:"note",l:"Used only to send the document list and prepare the financial statements."},
-  {k:"form",l:"Business form",t:"select",g:FORMS,half:1,e:"Choose the business form"},
-  {k:"years",l:"Years in business",t:"select",o:["Less than 1 year","1 to 2 years","3 to 5 years","6 to 10 years","More than 10 years"],half:1,e:"Choose the years in business"},
+  {k:"form",l:"Business form",t:"select",g:FORMS,e:"Choose the business form"},
   {k:"formOther",r:"Business form, detail",l:"What is the other business form?",t:"text",oth:1,e:"Enter the business form",show:function(){return v("form")==="Other"}},
-  {k:"sector",l:"Sector",t:"combo",o:SECTORS,last:"Other",e:"Choose the sector"},
-  {k:"sectorOther",r:"Sector, detail",l:"What is the other sector?",t:"text",oth:1,e:"Enter the sector",show:function(){return v("sector")==="Other"}}]},
+  {k:"hasFs",l:"Any earlier financial statements?",t:"yn",half:1,e:"Choose Yes or No"},
+  {k:"existing",r:"Existing financing",l:"Any existing financing?",t:"yn",half:1,e:"Choose Yes or No"}]},
  {name:"Sales and tax",f:[
+  {k:"sector",l:"Sector",t:"combo",o:SECTORS,last:"Other",half:1,e:"Choose the sector"},
+  {k:"years",l:"Years in business",t:"select",o:["Less than 1 year","1 to 2 years","3 to 5 years","6 to 10 years","More than 10 years"],half:1,e:"Choose the years in business"},
+  {k:"sectorOther",r:"Sector, detail",l:"What is the other sector?",t:"text",oth:1,e:"Enter the sector",show:function(){return v("sector")==="Other"}},
   {k:"turnover",l:"Annual turnover",t:"money",e:"Enter the annual turnover"},
   {k:"gp",l:"Gross profit margin",t:"pct",half:1,ns:1,e:"Enter the margin, or tick Not sure"},
   {k:"np",l:"Net profit margin",t:"pct",half:1,ns:1,e:"Enter the margin, or tick Not sure"},
@@ -70,11 +71,13 @@ var STEPS=[
   {k:"amount",l:"Financing required",t:"money",e:"Enter the amount required"},
   {k:"security",l:"Security",h:"Choose all that apply",t:"checks",boxed:1,solo:"Not decided",o:function(){return SECURITY},e:"Choose at least one"},
   {k:"securityOther",r:"Security, detail",l:"What is the other security?",t:"text",oth:1,e:"Enter the security",show:function(){return(v("security")||[]).indexOf("Other")>-1}},
-  {k:"fs",l:"Financial statements available",t:"select",o:["None yet","Management accounts","Audited accounts"],half:1,e:"Choose what is available"},
-  {k:"fsYear",l:"Latest year available",t:"select",o:[String(FY),String(FY-1),String(FY-2),"Older"],half:1,e:"Choose the year",show:function(){return v("fs")&&v("fs")!=="None yet"}},
-  {k:"fsPrev",r:"Previous years available",l:"Previous years’ statements available",t:"select",o:["None","1 previous year","2 previous years","3 or more"],half:1,e:"Choose what is available",show:function(){return v("fs")&&v("fs")!=="None yet"}},
-  {k:"existing",r:"Existing financing",l:"Does the business have existing financing?",t:"yn",e:"Choose Yes or No"}]},
- {name:"Finish",f:[]}];
+  {k:"fs",l:"Financial statements available",t:"select",o:["Management accounts","Audited accounts"],half:1,e:"Choose what is available",show:hadFs},
+  {k:"fsYear",l:"Latest year available",t:"select",o:[String(FY),String(FY-1),String(FY-2),"Older"],half:1,e:"Choose the year",show:hadFs},
+  {k:"fsPrev",r:"Previous years available",l:"Previous years\u2019 statements available",t:"select",o:["None","1 previous year","2 previous years","3 or more"],half:1,e:"Choose what is available",show:hadFs}]},
+ {name:"Your details",f:BANKER}];
+function hadFs(){return v("hasFs")==="Yes"}
+// Clients entered before this question existed answer it from what was chosen then.
+function asked(x){if(!x.hasFs&&x.fs)x.hasFs=x.fs==="None yet"?"No":"Yes";return x}
 function facFields(i){var p="x"+i+"_";return[
   {k:p+"bank",l:"Bank",t:"combo",o:BANKS,half:1,e:"Choose or type the bank"},
   {k:p+"type",l:"Type",t:"select",o:FT,half:1,e:"Choose the type"},
@@ -86,7 +89,7 @@ function facFields(i){var p="x"+i+"_";return[
 /* ---------- small helpers ---------- */
 function el(t,a){var n=document.createElement(t),i;for(i in a||{}){if(i==="text")n.textContent=a[i];else if(i.slice(0,2)==="on")n[i]=a[i];else if(a[i]===true)n.setAttribute(i,"");else if(a[i]!==false&&a[i]!=null)n.setAttribute(i,a[i])}
  for(i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;(Array.isArray(c)?c:[c]).forEach(function(x){if(x!=null&&x!==false)n.appendChild(typeof x==="string"?document.createTextNode(x):x)})}return n}
-var P={doc:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5",chat:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z",down:"M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5",plus:"M5 12h14M12 5v14",back:"m15 18-6-6 6-6",home:"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z",help:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.1M12 17.3v.1",ok:"m5 12.5 4.5 4.5L19 7.5",me:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0",share:"M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",eye:"M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",fold:"m6 9 6 6 6-6",x:"M18 6 6 18M6 6l12 12",clip:"m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9",phone:"M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18.5h2"};
+var P={doc:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5",chat:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z",down:"M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5",plus:"M5 12h14M12 5v14",back:"m15 18-6-6 6-6",home:"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z",help:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.1M12 17.3v.1",ok:"m5 12.5 4.5 4.5L19 7.5",me:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0",share:"M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",eye:"M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",fold:"m6 9 6 6 6-6",x:"M18 6 6 18M6 6l12 12",clip:"m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9",cam:"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM12 9.900a3.600 3.600 0 1 0 0 7.200 3.600 3.600 0 0 0 0-7.200Z",phone:"M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18.5h2"};
 function icon(n){var N="http://www.w3.org/2000/svg",s=document.createElementNS(N,"svg"),p=document.createElementNS(N,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","i");s.setAttribute("aria-hidden","true");p.setAttribute("d",P[n]);s.appendChild(p);return s}
 function trim(n){return String(Math.round(n*100)/100)}
 function commas(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
@@ -105,7 +108,7 @@ function nice(s){var d=when(s);return DN[d.getDay()]+" "+d.getDate()+" "+MN[d.ge
 function short(s){var d=when(s);return d.getDate()+" "+MN[d.getMonth()]}
 function days(s){return Math.round((when(s)-when(iso(new Date())))/DAY)}
 function week(){var d=new Date();d.setDate(d.getDate()+7);if(!d.getDay())d.setDate(d.getDate()+1);return iso(d)}
-function count(n,w){return n+" "+w+(n===1?"":"s")}
+function count(n,w,many){return n+" "+(n===1?w:many||w+"s")}
 function toast(t){var o=$("toast");if(o)o.remove();o=el("div",{id:"toast",role:"status"},icon("ok"),el("span",{text:t}));document.body.appendChild(o);setTimeout(function(){o.remove()},3200)}
 function go(h){if(location.hash===h)route();else location.hash=h}
 
@@ -123,7 +126,7 @@ window.addEventListener("storage",function(e){
  var x;try{x=JSON.parse(e.newValue)}catch(q){return}var hit=0;
  Object.keys(x.list).forEach(function(i){var c=A.list[i],n=x.list[i];if(!c){A.list[i]=n;hit=1}else if(n.at>c.at||n.at===c.at&&(n.s>c.s||n.c>c.c)){Object.keys(c).forEach(function(k){delete c[k]});Object.assign(c,n);hit=1}});
  Object.keys(A.list).forEach(function(i){if(!x.list[i]&&x.gone.indexOf(i)>-1){delete A.list[i];hit=1}});if(!S||A.draft!==S)A.draft=x.draft;
- if(hit&&!/^#\/(add|edit|account)/.test(location.hash))route()});
+ if(hit&&!/^#\/(add|edit|more|account)/.test(location.hash))route()});
 function load(uid){var x=read(slot(uid));return x&&x.list?x:null}
 function newId(){var d=new Date();return"RA-"+String(d.getFullYear()).slice(2)+p2(d.getMonth()+1)+p2(d.getDate())+"-"+rid(7)}
 A=load(read("ra2_last")||"")||load("")||blank();
@@ -146,13 +149,15 @@ var FSP={"":["Latest year, and previous years if available","تازہ ترین �
 function docs(c){
  var x=c.v,L=[{id:"bank",en:"Bank statements",enh:"All business accounts, last 2 years, or since opening",ur:"بینک اسٹیٹمنٹس",urh:"تمام کاروباری اکاؤنٹس، پچھلے 2 سال، یا اکاؤنٹ کھلنے سے اب تک"},
  {id:"tax",en:"Income tax returns",enh:"Last 3 years, or the years available",ur:"انکم ٹیکس ریٹرنز",urh:"پچھلے 3 سال، یا جتنے سال کے موجود ہوں"}];
- if(x.fs&&x.fs!=="None yet"){var pr=FSP[x.fsPrev]||FSP[""];L.push({id:"fs",en:"Financial statements",enh:pr[0]+", audited or not audited",ur:"فنانشل اسٹیٹمنٹس",urh:pr[1]+"، آڈٹ شدہ یا بغیر آڈٹ"})}
+ if(x.hasFs?x.hasFs==="Yes":x.fs&&x.fs!=="None yet"){var pr=FSP[x.fsPrev]||FSP[""];L.push({id:"fs",en:"Financial statements",enh:pr[0]+", audited or not audited",ur:"فنانشل اسٹیٹمنٹس",urh:pr[1]+"، آڈٹ شدہ یا بغیر آڈٹ"})}
  L.push({id:"fig",en:"One-page business figures",enh:"Sales, purchases, main expenses, stock, receivables and payables",ur:"ایک صفحے پر کاروباری اعداد",urh:"فروخت، خریداری، بڑے اخراجات، اسٹاک، وصولیاں اور واجبات"});
  var f=FORM[x.form],known=f&&x.form!=="Other";
  L.push({id:"reg",en:f?f[1]:"Business registration proof",enh:known?"Proof of business registration":"Any document that shows the business is registered",ur:f?f[2]:"کاروبار کی رجسٹریشن کا ثبوت",urh:known?"کاروبار کی رجسٹریشن کا ثبوت":"کوئی بھی دستاویز جس سے رجسٹریشن ظاہر ہو",need:f?f[3]:[]});
  if(x.existing==="Yes")L.push({id:"fac",en:"Facility letter with repayment schedule",enh:"For each existing financing",ur:"فیسیلٹی لیٹر اور ادائیگی کا شیڈول",urh:"ہر موجودہ فنانسنگ کے لیے"});
  return L}
 function pending(c){return docs(c).filter(function(d){return!c.tick[d.id]})}
+// What can still be asked for: not the documents the client has said they do not have.
+function toAsk(c){return pending(c).filter(function(d){return!(c.none||{})[d.id]})}
 
 /* ---------- saving: the Google Sheet, and the banker's account ---------- */
 var busy=false,again=0,timer,tries=0,trap="";
@@ -164,7 +169,7 @@ function payload(c){
  ["bankerName","bank","branch","city","bankerPhone","business","years","turnover","gp","np","ntnStatus","ntn","salesTax","contact","clientPhone","purpose","tenor","amount","fs","fsYear","fsPrev","existing"].forEach(function(k){o[k]=c.ns[k]?"Not sure":x[k]==null?"":x[k]});
  o.form=x.form==="Other"&&x.formOther?"Other: "+x.formOther:x.form;function oth(k){return x[k]==="Other"&&x[k+"Other"]?"Other: "+x[k+"Other"]:x[k]}
  o.sector=oth("sector");o.purpose=oth("purpose");o.security=(x.security||[]).map(function(q){return q==="Other"&&x.securityOther?"Other: "+x.securityOther:q}).join(", ");
- if(o.ntnStatus!=="Available")o.ntn="";if(o.fs==="None yet")o.fsYear=o.fsPrev="";
+ if(o.ntnStatus!=="Available")o.ntn="";if(x.hasFs==="No")o.fs="None yet";else if(!o.fs&&x.hasFs)o.fs="Available";if(o.fs==="None yet")o.fsYear=o.fsPrev="";
  o.taxAuth=o.salesTax==="Yes"?(x.taxAuth||[]).join(", "):"";o.held=(x.held||[]).join(", ");
  o.facilities=o.existing==="Yes"?c.fac.map(function(i){var p="x"+i+"_";return{bank:x[p+"bank"],type:oth(p+"type"),outstanding:c.ns[p+"out"]?"Not sure":x[p+"out"],monthly:c.ns[p+"pay"]?"Not sure":x[p+"pay"],ends:x[p+"ends"]}}):[];
  o.pending=w.map(function(d){return d.en}).join(", ");
@@ -207,11 +212,12 @@ function poll(){
  post({action:"status",cases:L.slice(0,200).map(function(i){return[i,me.list[i].key]})}).then(function(j){var hit=0;
   for(var i in j.status||{}){var c=me.list[i];if(c&&j.status[i]&&c.status!==j.status[i]){c.status=j.status[i];c.at=Date.now();c.c=0;hit=1}}
   for(i in j.files||{})hit=gotFiles(me.list[i],j.files[i])||hit;
+  for(i in j.none||{}){c=me.list[i];if(c&&JSON.stringify(c.none||{})!==JSON.stringify(j.none[i])){c.none=j.none[i];c.at=Date.now();c.c=0;hit=1}}
   for(i in j.figures||{}){c=me.list[i];if(c&&!c.tick.fig){c.tick.fig=iso(new Date());c.at=Date.now();c.s=0;c.c=0;hit=1}}
   if(hit&&A===me){keep();later(500);paint("status")}},function(){polled=0})}
 var hooks=[];
 /* Files that have reached R&A Consultants: count them and tick the document. */
-function gotFiles(c,f){if(!c)return 0;c.files=c.files||{};var hit=0;for(var k in f){if(c.files[k]!==f[k]){c.files[k]=f[k];hit=1}if(k!=="other"&&!c.tick[k]){c.tick[k]=iso(new Date());c.s=0;hit=1}}if(hit){c.at=Date.now();c.c=0}return hit}
+function gotFiles(c,f){if(!c)return 0;var hit=JSON.stringify(c.files||{})!==JSON.stringify(f)?1:0;c.files=f;for(var k in f){if(k!=="other"&&k!=="mix"&&!c.tick[k]){c.tick[k]=iso(new Date());c.s=0;hit=1}}if(hit){c.at=Date.now();c.c=0}return hit}
 var MAXF=10*1048576;
 function b64(b){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1]||"")};r.onerror=no;r.readAsDataURL(b)})}
 async function ready(f){ // photos are made smaller, other files go as they are
@@ -220,6 +226,13 @@ async function ready(f){ // photos are made smaller, other files go as they are
   return b64(await new Promise(function(o){v.toBlob(o,"image/jpeg",.85)}))}
  if(!/\.(pdf|xlsx?|docx)$/i.test(f.name))throw"type";if(f.size>MAXF)throw"big";if(!f.size)throw"type";return b64(f)}
 var FERR={photo:"This photo could not be read. Take a screenshot of it, or send a PDF.",type:"Send a PDF, photo, Excel or Word file.",macro:"This Excel file has macros in it. Save it as a normal Excel file or a PDF, then send that.",locked:"This Excel file has a password. Save it without the password, or send a PDF.",big:"This file is over 10 MB. Send a smaller one.",many:"This client already has 40 files. Send the rest on WhatsApp.",closed:"This request is finished, so nothing more can be sent here. Please message your banker.",busy:"Too many files right now. Try again in a few minutes."};
+// The client's page sends everything together. One file failing does not stop the others, and what failed can be sent again.
+async function sendAll(auth,doc,list,tell){
+ var left=[],n=0,files=null,lost=0;for(var i=0;i<list.length;i++){tell(i+1,list.length);
+  try{files=(await post(Object.assign({action:"file"},auth,{doc:doc,name:list[i].name,data:await ready(list[i])}),18e4)).files;n++;lost=0}
+  catch(e){var w=typeof e==="string"&&has(FERR,e)?e:"net";left.push({f:list[i],why:w});lost=w==="net"?lost+1:0;
+   if(w==="closed"||w==="many"||w==="busy"||lost>1){for(i++;i<list.length;i++)left.push({f:list[i],why:w})}}}
+ return{n:n,left:left,files:files}}
 async function sendFiles(auth,doc,files,tell){
  var L=[].slice.call(files),last=null;for(var i=0;i<L.length;i++){tell("Sending "+(L.length>1?i+1+" of "+L.length:"")+"\u2026");
   try{last=(await post(Object.assign({action:"file"},auth,{doc:doc,name:L[i].name,data:await ready(L[i])}),18e4)).files}catch(e){tell(L[i].name+": "+(FERR[e]||"Not sent. Check your internet and try again."),true);return last}}
@@ -227,10 +240,10 @@ async function sendFiles(auth,doc,files,tell){
 function paint(w){hooks.forEach(function(h){h(w)})}
 
 /* ---------- messages ---------- */
-function figLink(c){return c.ct?SITE+"#c="+c.id+"."+c.ct+"&b="+encodeURIComponent(c.v.business.trim().slice(0,60)):SITE+"#figures="+c.id+"&b="+encodeURIComponent(c.v.business.trim().slice(0,60))}
+function figLink(c){return c.ct?SITE+"#c="+c.id+"."+c.ct+(c.lang==="ur"?"&l=ur":""):SITE+"#figures="+c.id+"&b="+encodeURIComponent(c.v.business.trim().slice(0,60))}
 function wa(num,t){return"https://wa.me/"+(num||"")+"?text="+encodeURIComponent(t)}
 function message(c){
- var L=pending(c),x=c.v,b=x.business.trim(),n=(x.contact||"").trim(),first=!c.sent,late=days(c.due)<0,fig=L.length?figLink(c):"",sig=x.bankerName.trim()+"\n"+x.bank.trim()+", "+x.branch.trim(),d=when(c.due);
+ var L=toAsk(c),x=c.v,b=x.business.trim(),n=(x.contact||"").trim(),first=!c.sent,late=days(c.due)<0,fig=L.length?figLink(c):"",sig=x.bankerName.trim()+"\n"+x.bank.trim()+", "+x.branch.trim(),d=when(c.due);
  if(c.lang==="ur")return"السلام علیکم"+(n?" "+n:"")+"،\n\n"+(first?"*"+b+"* کے فنانشل اسٹیٹمنٹس کی تیاری کے لیے یہ دستاویزات درکار ہیں:":"یاد دہانی: *"+b+"* کے فنانشل اسٹیٹمنٹس کے لیے یہ دستاویزات باقی ہیں:")+"\n\n"+L.map(function(q,i){return(i+1)+". *"+q.ur+"*\n"+q.urh}).join("\n\n")+(fig?"\n\nدستاویزات یہاں اپ لوڈ کریں، یا واٹس ایپ پر بھیج دیں:\n"+fig:"")+"\n\n"+(late?"براہِ کرم جلد از جلد بھیج دیں۔":"براہِ کرم "+UD[d.getDay()]+" "+d.getDate()+" "+UM[d.getMonth()]+" تک بھیج دیں۔")+"\n\nشکریہ\n"+sig;
  return"Assalam o Alaikum"+(n?" "+n:"")+",\n\n"+(first?"To prepare the financial statements of *"+b+"*, please send me these documents:":"A reminder: these documents are still pending for the financial statements of *"+b+"*:")+"\n\n"+L.map(function(q,i){return(i+1)+". *"+q.en+"*\n"+q.enh}).join("\n\n")+(fig?"\n\nUpload them here, or send them on WhatsApp:\n"+fig:"")+"\n\n"+(late?"Please send them as soon as you can.":"Please send them by "+nice(c.due)+".")+"\n\nThank you\n"+sig}
 function remindBtn(c,label,cls){
@@ -239,7 +252,10 @@ function remindBtn(c,label,cls){
  function link(){a.href=wa(mobile(c.v.clientPhone),message(c))}link();
  function log(){var t=iso(new Date());setTimeout(function(){if(c.sent)c.remind=t;else c.sent=t;touch(c);paint("status")},400)}
  if(c.sent&&(c.remind||c.sent)===iso(new Date()))a.classList.add("did");
- a.onclick=function(e){link();if((c.remind||c.sent)===iso(new Date())){e.preventDefault();dialog("Already sent today","You messaged "+(x0(c)||"this client")+" today. Too many reminders can annoy a client.",null,[["Send it again",function(){window.open(a.href,"_blank","noopener");log()},"sec"],["Leave it for today"]]);return}log()};return a}
+ function sure(e,h,p){e.preventDefault();dialog(h,p,null,[["Send it anyway",function(){window.open(a.href,"_blank","noopener");log()},"sec"],["Leave it for today"]])}
+ a.onclick=function(e){link();var m=(c.files||{}).mix;
+  if(m){sure(e,"R&A Consultants is sorting photos","This client sent "+count(m,"photo or file","photos or files")+". What is on your list may already be among them.");return}
+  if((c.remind||c.sent)===iso(new Date())){sure(e,"Already sent today","You messaged "+(x0(c)||"this client")+" today. Too many reminders can annoy a client.");return}log()};return a}
 function x0(c){return(c.v.contact||"").trim()}
 function dueText(c){var n=days(c.due);return n<0?"Was due "+nice(c.due):n===0?"Due today":n===1?"Due tomorrow":"Due "+nice(c.due)}
 var WITH={"New":"Sent to R&A Consultants","Contacted":"R&A Consultants has been in touch","Documents received":"R&A Consultants has the documents","In progress":"Financial statements in progress","Completed":"Financial statements completed","Closed":"Closed"};
@@ -253,22 +269,25 @@ var SHARE="I use this to list and follow up client documents for financial state
 
 /* ---------- send a client to R&A Consultants ---------- */
 var refering={};
-function askRefer(c){dialog("Get the financials prepared","Send "+c.v.business.trim()+" to R&A Consultants. We will contact you shortly.",null,[["Send",function(){refer(c)}],["Not now",null,"sec"]])}
+function askRefer(c){if(!detailed(c)){go("#/more/"+c.id+"/1");return}dialog("Get the financials prepared","Send "+c.v.business.trim()+" to R&A Consultants. We will contact you shortly.",null,[["Send",function(){refer(c)}],["Not now",null,"sec"]])}
 async function refer(c){
  if(refering[c.id])return;refering[c.id]=1;c.ref="wait";keep();go("#/client/"+c.id);paint("status");
  try{for(var n=0;!c.s&&n<3;n++){if(busy)await new Promise(function(r){var k=0,t=setInterval(function(){if(!busy||++k>120){clearInterval(t);r()}},250)});if(!c.s)await flush()}
   if(!c.s)throw 0;await post({action:"refer",id:c.id,key:c.key,bankerPhone:c.v.bankerPhone,business:c.v.business});c.ref="yes"}catch(e){c.ref="fail"}
  delete refering[c.id];c.at=Date.now();c.c=0;keep();later(300);paint("status")}
 Object.keys(A.list).forEach(function(i){if(A.list[i].ref==="wait")A.list[i].ref="fail"});
-/* ---------- the skyline: each client is a building, each document a floor, and a floor lights up when its document is received ---------- */
+/* Made by tools/make-land.cjs. Landmarks as silhouettes: Faisal Mosque, Mazar-e-Quaid, Minar-e-Pakistan, Badshahi Mosque, Lahore Fort, Bab-e-Khyber. */
+var LAND='<mask id="k-mazar" maskUnits="userSpaceOnUse" x="-130" y="-140" width="260" height="141"><path d="M-130-140H130V1H-130Z" fill="#fff"/><path d="M-9.5-9.6V-33.3C-9.5-44.9-3.3-49.6 0-52.6C3.3-49.6 9.5-44.9 9.5-33.3V-9.6Z" fill="#000"/></mask><g id="l-mazar" mask="url(#k-mazar)"><path d="M-66 0h132v-5h-132Z"/><path d="M-58-4h116v-5.8h-116Z"/><path d="M-51-9.6L-45.5-71L-38.5-71L-38.5-68L38.5-68L38.5-71L45.5-71L51-9.6Z"/><path d="M-36.5-64V-80A36.5 37 0 0 1 36.5-80V-64Z"/><path d="M-0.5-116h1v-9h-1Z"/></g><mask id="k-faisal" maskUnits="userSpaceOnUse" x="-130" y="-140" width="260" height="141"><path d="M-130-140H130V1H-130Z" fill="#fff"/><path d="M-44-12.5L-3.4-54L-2.6-54L-41.4-12.5ZM44-12.5L3.4-54L2.6-54L41.4-12.5ZM-15.6-12.5L-1.5-54L-0.8-54L-13-12.5ZM15.6-12.5L1.5-54L0.8-54L13-12.5Z" fill="#000"/></mask><g id="l-faisal" mask="url(#k-faisal)"><path d="M-98 0h196v-7h-196Z"/><path d="M-84-6h168v-4.3h-168Z"/><path d="M-54 0L-53.2-9.6L-52.7-71L-53.2-71.5L-53.2-73.9L-52.3-74.9L-50-96L-47.7-74.9L-46.8-73.9L-46.8-71.5L-47.3-71L-46.8-9.6L-46 0Z"/><path d="M46 0L46.8-9.6L47.3-71L46.8-71.5L46.8-73.9L47.7-74.9L50-96L52.3-74.9L53.2-73.9L53.2-71.5L52.7-71L53.2-9.6L54 0Z"/><path d="M-70-10L-5-56L-3.5-60L-1.5-56.5L0-61L1.5-56.5L3.5-60L5-56L70-10Z"/><path d="M-89 0L-88-12.2L-87.4-90.3L-88-90.9L-88-93.9L-86.9-95.2L-84-122L-81.1-95.2L-80-93.9L-80-90.9L-80.6-90.3L-80-12.2L-79 0Z"/><path d="M79 0L80-12.2L80.6-90.3L80-90.9L80-93.9L81.1-95.2L84-122L86.9-95.2L88-93.9L88-90.9L87.4-90.3L88-12.2L89 0Z"/><path d="M-0.5-60h0.9v-5h-0.9Z"/><path d="M-3.400-71.200A3.700 3.700 0 1 0 3.400-71.200A3.300 3.300 0 1 1-3.400-71.200Z"/></g><mask id="k-badshahi" maskUnits="userSpaceOnUse" x="-130" y="-140" width="260" height="141"><path d="M-130-140H130V1H-130Z" fill="#fff"/><path d="M-9-2V-19.1C-9-27.4-3.1-30.8 0-33C3.1-30.8 9-27.4 9-19.1V-2ZM19.9-2V-8.9C19.9-12.3 21.9-13.6 23-14.5C24.1-13.6 26.1-12.3 26.1-8.9V-2ZM-26.1-2V-8.9C-26.1-12.3-24.1-13.6-23-14.5C-21.9-13.6-19.9-12.3-19.9-8.9V-2ZM29.5-2V-8.9C29.5-12.3 31.5-13.6 32.6-14.5C33.7-13.6 35.7-12.3 35.7-8.9V-2ZM-35.7-2V-8.9C-35.7-12.3-33.7-13.6-32.6-14.5C-31.5-13.6-29.5-12.3-29.5-8.9V-2ZM39.1-2V-8.9C39.1-12.3 41.1-13.6 42.2-14.5C43.3-13.6 45.3-12.3 45.3-8.9V-2ZM-45.3-2V-8.9C-45.3-12.3-43.3-13.6-42.2-14.5C-41.1-13.6-39.1-12.3-39.1-8.9V-2ZM48.7-2V-8.9C48.7-12.3 50.7-13.6 51.8-14.5C52.9-13.6 54.9-12.3 54.9-8.9V-2ZM-54.9-2V-8.9C-54.9-12.3-52.9-13.6-51.8-14.5C-50.7-13.6-48.7-12.3-48.7-8.9V-2ZM58.3-2V-8.9C58.3-12.3 60.3-13.6 61.4-14.5C62.5-13.6 64.5-12.3 64.5-8.9V-2ZM-64.5-2V-8.9C-64.5-12.3-62.5-13.6-61.4-14.5C-60.3-13.6-58.3-12.3-58.3-8.9V-2Z" fill="#000"/></mask><g id="l-badshahi" mask="url(#k-badshahi)"><path d="M-112.4 0L-111.6-31L-112.8-32L-112.8-34L-111.3-35L-110.6-62L-112-63.5L-112-65.5L-110.2-66.5L-109.8-84L-102.2-84L-101.8-66.5L-100-65.5L-100-63.5L-101.4-62L-100.7-35L-99.2-34L-99.2-32L-100.4-31L-99.6 0Z"/><path d="M-111.3-84h10.7v-1.4h-10.7ZM-110.1-85.2h0.9v-8h-0.9ZM-107.7-85.2h0.9v-8h-0.9ZM-105.3-85.2h0.9v-8h-0.9ZM-102.9-85.2h0.9v-8h-0.9ZM-111.7-93.1h11.4v-1.5h-11.4ZM-110-94.4C-110-97.8-108-99.2-106-99.2C-104-99.2-102-97.8-102-94.4ZM-106.3-98.9h0.7v-2.6h-0.7Z"/><path d="M99.6 0L100.4-31L99.2-32L99.2-34L100.7-35L101.4-62L100-63.5L100-65.5L101.8-66.5L102.2-84L109.8-84L110.2-66.5L112-65.5L112-63.5L110.6-62L111.3-35L112.8-34L112.8-32L111.6-31L112.4 0Z"/><path d="M100.7-84h10.7v-1.4h-10.7ZM101.9-85.2h0.9v-8h-0.9ZM104.3-85.2h0.9v-8h-0.9ZM106.7-85.2h0.9v-8h-0.9ZM109.1-85.2h0.9v-8h-0.9ZM100.3-93.1h11.4v-1.5h-11.4ZM102-94.4C102-97.8 104-99.2 106-99.2C108-99.2 110-97.8 110-94.4ZM105.7-98.9h0.7v-2.6h-0.7Z"/><path d="M-104 0h208v-11h-208Z"/><path d="M-100-10.8h1.6v-2h-1.6ZM-96.8-10.8h1.6v-2h-1.6ZM-93.6-10.8h1.6v-2h-1.6ZM-90.4-10.8h1.6v-2h-1.6ZM-87.2-10.8h1.6v-2h-1.6ZM-84-10.8h1.6v-2h-1.6ZM-80.8-10.8h1.6v-2h-1.6ZM-77.6-10.8h1.6v-2h-1.6Z"/><path d="M76-10.8h1.6v-2h-1.6ZM79.2-10.8h1.6v-2h-1.6ZM82.4-10.8h1.6v-2h-1.6ZM85.6-10.8h1.6v-2h-1.6ZM88.8-10.8h1.6v-2h-1.6ZM92-10.8h1.6v-2h-1.6ZM95.2-10.8h1.6v-2h-1.6ZM98.4-10.8h1.6v-2h-1.6Z"/><path d="M-75 0h150v-27h-150Z"/><path d="M-71-26.8h1.8v-2.4h-1.8ZM-67.4-26.8h1.8v-2.4h-1.8ZM-63.8-26.8h1.8v-2.4h-1.8ZM-60.2-26.8h1.8v-2.4h-1.8ZM-56.7-26.8h1.8v-2.4h-1.8ZM-53.1-26.8h1.8v-2.4h-1.8ZM-49.5-26.8h1.8v-2.4h-1.8ZM-45.9-26.8h1.8v-2.4h-1.8ZM-42.3-26.8h1.8v-2.4h-1.8ZM-38.7-26.8h1.8v-2.4h-1.8ZM-35.1-26.8h1.8v-2.4h-1.8ZM-31.6-26.8h1.8v-2.4h-1.8ZM-28-26.8h1.8v-2.4h-1.8ZM-24.4-26.8h1.8v-2.4h-1.8ZM-20.8-26.8h1.8v-2.4h-1.8Z"/><path d="M19-26.8h1.8v-2.4h-1.8ZM22.6-26.8h1.8v-2.4h-1.8ZM26.2-26.8h1.8v-2.4h-1.8ZM29.8-26.8h1.8v-2.4h-1.8ZM33.3-26.8h1.8v-2.4h-1.8ZM36.9-26.8h1.8v-2.4h-1.8ZM40.5-26.8h1.8v-2.4h-1.8ZM44.1-26.8h1.8v-2.4h-1.8ZM47.7-26.8h1.8v-2.4h-1.8ZM51.3-26.8h1.8v-2.4h-1.8ZM54.9-26.8h1.8v-2.4h-1.8ZM58.4-26.8h1.8v-2.4h-1.8ZM62-26.8h1.8v-2.4h-1.8ZM65.6-26.8h1.8v-2.4h-1.8ZM69.2-26.8h1.8v-2.4h-1.8Z"/><path d="M-36-26h22v-4h-22Z"/><path d="M14-26h22v-4h-22Z"/><path d="M-54-26h18v-5h-18Z"/><path d="M36-26h18v-5h-18Z"/><path d="M-57.4-29C-63.3-37.4-60.8-47.5-51.5-53.6C-47.8-55.6-45.9-56.4-45-57C-44.1-56.4-42.2-55.6-38.5-53.6C-29.2-47.5-26.7-37.4-32.6-29Z"/><path d="M-45.5-55.5h0.9v-9h-0.9ZM-46.3-59a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0ZM-45.9-61.5a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0-1.8 0Z"/><path d="M32.6-29C26.7-37.4 29.2-47.5 38.5-53.6C42.2-55.6 44.1-56.4 45-57C45.9-56.4 47.8-55.6 51.5-53.6C60.8-47.5 63.3-37.4 57.4-29Z"/><path d="M44.5-55.5h0.9v-9h-0.9ZM43.7-59a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0ZM44.1-61.5a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0-1.8 0Z"/><path d="M-14-40h28v-4h-28Z"/><path d="M-15.5-41h31v-6.5h-31Z"/><path d="M-17.2-45.5C-25.4-56.6-21.9-69.9-9-78.1C-3.9-80.7-1.3-81.8 0-82.5C1.3-81.8 3.9-80.7 9-78.1C21.9-69.9 25.4-56.6 17.2-45.5Z"/><path d="M-0.5-81h0.9v-11h-0.9ZM-1.3-85.1a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0ZM-0.9-88a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0-1.8 0Z"/><path d="M-17 0h34v-43h-34Z"/><path d="M-16-42.8h1.7v-2.4h-1.7ZM-12.6-42.8h1.7v-2.4h-1.7ZM-9.3-42.8h1.7v-2.4h-1.7ZM-5.9-42.8h1.7v-2.4h-1.7ZM-2.5-42.8h1.7v-2.4h-1.7ZM0.8-42.8h1.7v-2.4h-1.7ZM4.2-42.8h1.7v-2.4h-1.7ZM7.6-42.8h1.7v-2.4h-1.7ZM10.9-42.8h1.7v-2.4h-1.7ZM14.3-42.8h1.7v-2.4h-1.7Z"/><path d="M-19 0h3.4v-46h-3.4Z"/><path d="M15.6 0h3.4v-46h-3.4Z"/><path d="M-19.7-46h4.7v-0.6h-4.7ZM-19.1-46.5h0.4v-3.2h-0.4ZM-18-46.5h0.4v-3.2h-0.4ZM-17-46.5h0.4v-3.2h-0.4ZM-15.9-46.5h0.4v-3.2h-0.4ZM-19.8-49.7h5v-0.6h-5ZM-19-50.3C-19-51.8-18.2-52.4-17.3-52.4C-16.4-52.4-15.6-51.8-15.6-50.3ZM-17.7-52.3h0.7v-1.1h-0.7Z"/><path d="M14.9-46h4.7v-0.6h-4.7ZM15.5-46.5h0.4v-3.2h-0.4ZM16.6-46.5h0.4v-3.2h-0.4ZM17.6-46.5h0.4v-3.2h-0.4ZM18.7-46.5h0.4v-3.2h-0.4ZM14.8-49.7h5v-0.6h-5ZM15.6-50.3C15.6-51.8 16.4-52.4 17.3-52.4C18.2-52.4 19-51.8 19-50.3ZM16.9-52.3h0.7v-1.1h-0.7Z"/><path d="M-80.8 0L-80.3-36L-71.7-36L-71.2 0Z"/><path d="M-81.2-36h10.4v-1.3h-10.4ZM-80-37.2h0.9v-7.1h-0.9ZM-77.6-37.2h0.9v-7.1h-0.9ZM-75.3-37.2h0.9v-7.1h-0.9ZM-72.9-37.2h0.9v-7.1h-0.9ZM-81.5-44.1h11.1v-1.4h-11.1ZM-79.9-45.4C-79.9-48.8-77.9-50.1-76-50.1C-74.1-50.1-72.1-48.8-72.1-45.4ZM-76.3-49.9h0.7v-2.5h-0.7Z"/><path d="M71.2 0L71.7-36L80.3-36L80.8 0Z"/><path d="M70.8-36h10.4v-1.3h-10.4ZM72-37.2h0.9v-7.1h-0.9ZM74.4-37.2h0.9v-7.1h-0.9ZM76.7-37.2h0.9v-7.1h-0.9ZM79.1-37.2h0.9v-7.1h-0.9ZM70.5-44.1h11.1v-1.4h-11.1ZM72.1-45.4C72.1-48.8 74.1-50.1 76-50.1C77.9-50.1 79.9-48.8 79.9-45.4ZM75.7-49.9h0.7v-2.5h-0.7Z"/></g><mask id="k-minar" maskUnits="userSpaceOnUse" x="-130" y="-140" width="260" height="141"><path d="M-130-140H130V1H-130Z" fill="#fff"/><path d="M-4-7.8V-13.9C-4-16.8-1.4-18 0-18.8C1.4-18 4-16.8 4-13.9V-7.8ZM-11.6-7.8V-12.5C-11.6-14.8-10.2-15.7-9.5-16.3C-8.8-15.7-7.4-14.8-7.4-12.5V-7.8ZM7.4-7.8V-12.5C7.4-14.8 8.8-15.7 9.5-16.3C10.2-15.7 11.6-14.8 11.6-12.5V-7.8ZM-3.2-36L-2.4-48L-1.1-48L-1.1-36ZM3.2-36L2.4-48L1.1-48L1.1-36ZM-3-52L-2.2-64L-1.1-64L-1.1-52ZM3-52L2.2-64L1.1-64L1.1-52ZM-2.8-68L-2.1-79L-1.1-79L-1.1-68ZM2.8-68L2.1-79L1.1-79L1.1-68ZM-2.6-82L-1.9-91L-1.1-91L-1.1-82ZM2.6-82L1.9-91L1.1-91L1.1-82Z" fill="#000"/></mask><g id="l-minar" mask="url(#k-minar)"><path d="M-62 0h124v-4h-124Z"/><path d="M-50-3h100v-4.8h-100Z"/><path d="M-28-7.500C-17-11-12-16-13.500-22C-14.500-26-18-28-22.500-28.300L-21.500-30C-16-31.500-12-30.500-10.500-30.500C-7.500-47-5.300-66-4.700-92L-7.200-94.500V-98H7.200V-94.500L4.700-92C5.300-66 7.500-47 10.500-30.500C12-30.500 16-31.500 21.500-30L22.500-28.300C18-28 14.500-26 13.500-22C12-16 17-11 28-7.500Z"/><path d="M-4-97.5h8v-13h-8Z"/><path d="M-5.2-110h10.4v-2.6h-10.4Z"/><path d="M-2.8-112L-2.5-123L2.5-123L2.8-112Z"/><path d="M-2.7-122.5C-2.7-125.7-1.4-127 0-127C1.4-127 2.7-125.7 2.7-122.5Z"/><path d="M-0.3-126h0.7v-5h-0.7Z"/></g><mask id="k-fort" maskUnits="userSpaceOnUse" x="-130" y="-140" width="260" height="141"><path d="M-130-140H130V1H-130Z" fill="#fff"/><path d="M-7 0V-16C-7-23.8-2.4-27 0-29C2.4-27 7-23.8 7-16V0ZM-9-42h4v-6h-4ZM-2-42h4v-6h-4ZM5-42h4v-6h-4Z" fill="#000"/></mask><g id="l-fort" mask="url(#k-fort)"><path d="M-98 0h60v-36h-60Z"/><path d="M-98-35.8h2.5v-3.2h-2.5ZM-93.1-35.8h2.5v-3.2h-2.5ZM-88.1-35.8h2.5v-3.2h-2.5ZM-83.2-35.8h2.5v-3.2h-2.5ZM-78.2-35.8h2.5v-3.2h-2.5ZM-73.3-35.8h2.5v-3.2h-2.5ZM-68.4-35.8h2.5v-3.2h-2.5ZM-63.4-35.8h2.5v-3.2h-2.5ZM-58.5-35.8h2.5v-3.2h-2.5Z"/><path d="M38 0h60v-36h-60Z"/><path d="M56-35.8h2.5v-3.2h-2.5ZM60.9-35.8h2.5v-3.2h-2.5ZM65.9-35.8h2.5v-3.2h-2.5ZM70.8-35.8h2.5v-3.2h-2.5ZM75.8-35.8h2.5v-3.2h-2.5ZM80.7-35.8h2.5v-3.2h-2.5ZM85.6-35.8h2.5v-3.2h-2.5ZM90.6-35.8h2.5v-3.2h-2.5ZM95.5-35.8h2.5v-3.2h-2.5Z"/><path d="M-22 0h44v-58h-44Z"/><path d="M-20-57.8h2.4v-3.2h-2.4ZM-15.3-57.8h2.4v-3.2h-2.4ZM-10.6-57.8h2.4v-3.2h-2.4ZM-5.9-57.8h2.4v-3.2h-2.4ZM-1.2-57.8h2.4v-3.2h-2.4ZM3.5-57.8h2.4v-3.2h-2.4ZM8.2-57.8h2.4v-3.2h-2.4ZM12.9-57.8h2.4v-3.2h-2.4ZM17.6-57.8h2.4v-3.2h-2.4Z"/><path d="M-0.4-60h0.8v-38h-0.8ZM0.4-98c4-1.600 6 1.400 11-.2v6.800c-5 1.600-7-1.400-11 .2Z"/><path d="M-60 0C-60-5-56.5-7-56.5-11L-55-62H-21L-19.5-11C-19.5-7-16-5-16 0Z"/><path d="M-56.3-61h36.6v-3h-36.6Z"/><path d="M-56-63.8h2.4v-3.2h-2.4ZM-51.2-63.8h2.4v-3.2h-2.4ZM-46.4-63.8h2.4v-3.2h-2.4ZM-41.6-63.8h2.4v-3.2h-2.4ZM-36.8-63.8h2.4v-3.2h-2.4ZM-32-63.8h2.4v-3.2h-2.4ZM-27.2-63.8h2.4v-3.2h-2.4ZM-22.4-63.8h2.4v-3.2h-2.4Z"/><path d="M-47-63h18v-5h-18Z"/><path d="M-46.4-67h16.7v-2.2h-16.7ZM-44.4-68.9h1.5v-12h-1.5ZM-40.6-68.9h1.5v-12h-1.5ZM-36.9-68.9h1.5v-12h-1.5ZM-33.1-68.9h1.5v-12h-1.5ZM-46.9-80.7h17.8v-2.3h-17.8ZM-44.2-82.7C-44.2-88.1-41.1-90.3-38-90.3C-34.9-90.3-31.8-88.1-31.8-82.7ZM-38.4-89.8h0.7v-4h-0.7Z"/><path d="M16 0C16-5 19.5-7 19.5-11L21-62H55L56.5-11C56.5-7 60-5 60 0Z"/><path d="M19.7-61h36.6v-3h-36.6Z"/><path d="M20-63.8h2.4v-3.2h-2.4ZM24.8-63.8h2.4v-3.2h-2.4ZM29.6-63.8h2.4v-3.2h-2.4ZM34.4-63.8h2.4v-3.2h-2.4ZM39.2-63.8h2.4v-3.2h-2.4ZM44-63.8h2.4v-3.2h-2.4ZM48.8-63.8h2.4v-3.2h-2.4ZM53.6-63.8h2.4v-3.2h-2.4Z"/><path d="M29-63h18v-5h-18Z"/><path d="M29.6-67h16.7v-2.2h-16.7ZM31.6-68.9h1.5v-12h-1.5ZM35.4-68.9h1.5v-12h-1.5ZM39.1-68.9h1.5v-12h-1.5ZM42.9-68.9h1.5v-12h-1.5ZM29.1-80.7h17.8v-2.3h-17.8ZM31.8-82.7C31.8-88.1 34.9-90.3 38-90.3C41.1-90.3 44.2-88.1 44.2-82.7ZM37.6-89.8h0.7v-4h-0.7Z"/></g><mask id="k-khyber" maskUnits="userSpaceOnUse" x="-130" y="-140" width="260" height="141"><path d="M-130-140H130V1H-130Z" fill="#fff"/><path d="M-50 0h8v-18h-8ZM42 0h8v-18h-8Z" fill="#000"/></mask><g id="l-khyber" mask="url(#k-khyber)"><path d="M-46-38V-58H46V-38H34C26-45 12-47.500 0-47.500S-26-45-34-38Z"/><path d="M-32-57.8h2.6v-3.8h-2.6ZM-26.9-57.8h2.6v-3.8h-2.6ZM-21.8-57.8h2.6v-3.8h-2.6ZM-16.6-57.8h2.6v-3.8h-2.6ZM-11.5-57.8h2.6v-3.8h-2.6ZM-6.4-57.8h2.6v-3.8h-2.6ZM-1.3-57.8h2.6v-3.8h-2.6ZM3.8-57.8h2.6v-3.8h-2.6ZM9-57.8h2.6v-3.8h-2.6ZM14.1-57.8h2.6v-3.8h-2.6ZM19.2-57.8h2.6v-3.8h-2.6ZM24.3-57.8h2.6v-3.8h-2.6ZM29.4-57.8h2.6v-3.8h-2.6Z"/><path d="M-0.4-60h0.8v-32h-0.8ZM0.4-92c4-1.600 6 1.400 11-.2v6.800c-5 1.600-7-1.400-11 .2Z"/><path d="M-60 0L-57.5-64L-34.5-64L-32 0Z"/><path d="M-58-63.8h2.7v-4.2h-2.7ZM-52.7-63.8h2.7v-4.2h-2.7ZM-47.3-63.8h2.7v-4.2h-2.7ZM-42-63.8h2.7v-4.2h-2.7ZM-36.7-63.8h2.7v-4.2h-2.7Z"/><path d="M32 0L34.5-64L57.5-64L60 0Z"/><path d="M34-63.8h2.7v-4.2h-2.7ZM39.3-63.8h2.7v-4.2h-2.7ZM44.7-63.8h2.7v-4.2h-2.7ZM50-63.8h2.7v-4.2h-2.7ZM55.3-63.8h2.7v-4.2h-2.7Z"/></g>',
+HILLS='<path class="h1" d="M0 120V85Q17 82.1 34 94.6Q58.3 88.1 82.6 77.9Q113.9 73.9 145.2 91.5Q184.5 59.3 223.9 74.6Q263.5 51.7 303.2 96.1Q338.3 50.8 373.4 84.5Q402.4 81 431.4 95.4Q468.7 69.4 506 83.2Q526.5 56.8 547.1 97Q572.2 87.6 597.3 74.7Q616.4 50.2 635.6 93.9Q667.7 50.8 699.7 92.3Q733.1 75.5 766.6 91.4Q786.6 88.1 806.6 82.9Q838.4 88.9 870.2 94.9Q901 53.2 931.7 96Q971.7 55 1011.6 98.5Q1046.7 71.8 1081.8 94.9Q1114 42.7 1146.3 87.7Q1166 88.9 1185.8 82.7Q1217.9 41.1 1250.1 80.5Q1280.1 34.1 1310.1 98.1Q1338.4 33.3 1366.8 75Q1399.4 57.8 1432 84.8Q1456.7 68.7 1481.4 79.6Q1515.9 63.5 1550.5 78Q1582.1 72 1613.8 80.8Q1645.8 76.8 1677.8 98.7Q1714.5 62.4 1751.1 82.1V120Z"/><path class="h2" d="M0 120V98Q17.7 68.1 35.4 102.3Q57.8 91.6 80.1 100.1Q101 75.2 121.8 99.9Q148 98.5 174.2 98Q198.4 100.2 222.5 91.9Q260.8 76 299.1 92.1Q332.5 73.1 365.9 95.8Q394.7 90.9 423.5 102.4Q450.6 72.8 477.6 94.6Q504 74.5 530.4 99.3Q556.6 72.2 582.8 101.8Q619.5 72.7 656.1 94Q692.4 81.9 728.7 92Q746.4 88.5 764 93.9Q799.8 92 835.6 95.2Q858.8 72 882 100.5Q912 71.8 942.1 105.6Q981.1 97.5 1020.2 100.6Q1051.1 82 1082 102.4Q1110 67.7 1137.9 98.7Q1168.9 76.2 1200 106.6Q1236.1 90.5 1272.2 102.5Q1293.1 70.8 1313.9 92Q1343.4 88.5 1373 97Q1393.3 84.3 1413.7 105Q1443 76.4 1472.4 100.8Q1490.5 65.3 1508.6 96.7Q1527.8 72 1546.9 102.5Q1569 86.7 1591.1 101.3Q1628.4 71.4 1665.7 92.2Q1698.3 75 1730.8 100.1V120Z"/>',
+ROW='<svg class="land ph1" viewBox="0 0 390 110"><g class="md"><path d="M-36.5 110C-10.5 110 -8.5 94.5 8 94.5H92C108.5 94.5 110.5 110 136.5 110ZM273.9 110C299.9 110 301.9 89.5 318.7 89.5H405.3C422.1 89.5 424.1 110 450.1 110Z"/><use href="#l-faisal" transform="translate(50 95) scale(0.5)"/><use href="#l-fort" transform="translate(362 90) scale(0.52)"/></g><g class="nr"><use href="#l-mazar" transform="translate(135 110) scale(0.54)"/><use href="#l-minar" transform="translate(190 110) scale(0.8)"/><use href="#l-badshahi" transform="translate(273 110) scale(0.52)"/></g></svg><svg class="land wd1" viewBox="0 0 1170 202"><g class="md"><path d="M120.5 202C146.5 202 148.5 175.5 177.6 175.5H362.4C391.5 175.5 393.5 202 419.5 202ZM916.8 202C942.8 202 944.8 171.5 972.6 171.5H1147.4C1175.2 171.5 1177.2 202 1203.2 202Z"/><use href="#l-faisal" transform="translate(270 176) scale(1.1)"/><use href="#l-fort" transform="translate(1060 172) scale(1.05)"/></g><g class="nr"><use href="#l-khyber" transform="translate(60 202) scale(0.86)"/><use href="#l-mazar" transform="translate(500 202) scale(1.15)"/><use href="#l-minar" transform="translate(640 202) scale(1.5)"/><use href="#l-badshahi" transform="translate(840 202) scale(1.15)"/></g></svg>';
+/* ---------- the sky and the national landmarks behind every screen ---------- */
 var still=matchMedia("(prefers-reduced-motion: reduce)");
 function skyNow(){var h=new Date().getHours(),s=h<5||h>=19?"night":h<7?"dawn":h<17?"day":"dusk";document.documentElement.setAttribute("data-sky",s);
  var m=document.querySelector('meta[name="theme-color"]'),c=getComputedStyle(document.documentElement).getPropertyValue("--s1").trim();if(m&&c)m.content=c}
-function roofs(seed,top,lo,hi){var x=0,d="M0 120",s=seed;function r(){s=(s*16807)%2147483647;return s/2147483647}while(x<1680){var w=16+r()*28,h=lo+r()*(hi-lo);d+="V"+(120-h).toFixed(0);if(r()>.72)d+="h"+(w/2-1).toFixed(0)+"v-12h2v12";d+="H"+(x+=w).toFixed(0)}return d+"V120Z"}
-var FAR=roofs(77,0,34,92),NEAR=roofs(4021,0,12,48),STARS=(function(){var s=911,o="";function r(){s=(s*16807)%2147483647;return s/2147483647}for(var i=0;i<46;i++)o+='<circle cx="'+(r()*1680).toFixed(0)+'" cy="'+(r()*150).toFixed(0)+'" r="'+(.6+r()).toFixed(1)+'" opacity="'+(.35+r()*.5).toFixed(2)+'"/>';return o})();
-function scene(towers,cls){var d=el("div",{class:"scene "+(cls||""),"aria-hidden":"true"});
- d.innerHTML='<i class="sun"></i><svg class="stars" viewBox="0 0 1680 170">'+STARS+'</svg><svg class="far" viewBox="0 0 1680 120"><path d="'+FAR+'"/></svg><svg class="near" viewBox="0 0 1680 120"><path d="'+NEAR+'"/></svg>';
- if(towers)d.appendChild(el("div",{class:"city"},towers));return d}
+var STARS=(function(){var s=911,o="";function r(){s=(s*16807)%2147483647;return s/2147483647}for(var i=0;i<46;i++)o+='<circle cx="'+(r()*1680).toFixed(0)+'" cy="'+(r()*150).toFixed(0)+'" r="'+(.6+r()).toFixed(1)+'" opacity="'+(.35+r()*.5).toFixed(2)+'"/>';return o})();
+document.body.appendChild((function(){var d=el("div",{"aria-hidden":"true",style:"position:absolute;width:0;height:0;overflow:hidden"});d.innerHTML='<svg width="0" height="0"><defs>'+LAND+"</defs></svg>";return d})());
+function scene(){var d=el("div",{class:"scene","aria-hidden":"true"});d.innerHTML='<i class="sun"></i><svg class="stars" viewBox="0 0 1680 170">'+STARS+'</svg><svg class="far" viewBox="0 0 1680 120">'+HILLS+"</svg>"+ROW;return d}
+/* ---------- each client is a small building, each document a floor, and a floor lights up when its document is received ---------- */
 function hash(t){var h=7,i;for(i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%9973;return h}
 function tower(n,got,seed,cls){var H=26+n*17+5,t=document.createElement("div"),R=["M14 27V17H34V27ZM38 27V6h2.4V27Z","M4 27V21C26 20 46 14 56 4V27Z","M10 27V16H28V9H48V27Z"][seed%3],o="",i,k;
  for(i=0;i<n;i++){var y=26+(n-1-i)*17+5,a="",b="";for(k=0;k<3;k++){var q='<rect x="'+(10+k*15)+'" y="'+y+'" width="10" height="10" rx="1.5"/>';a+=q;b+=q}o+='<g class="fl"><g class="dk">'+a+'</g><g class="lt">'+b+"</g></g>"}
@@ -276,19 +295,15 @@ function tower(n,got,seed,cls){var H=26+n*17+5,t=document.createElement("div"),R
  var s=t.firstChild;lights(s,got);return s}
 function lights(s,got){var f=s.querySelectorAll(".fl");[].forEach.call(f,function(g,i){g.setAttribute("class","fl"+(i<got?" on":""))});s.classList.toggle("full",got>=f.length)}
 function towerOf(c,cls){var n=docs(c).length;return tower(n,n-pending(c).length,hash(c.id),cls)}
-/* Small gold lights rise once from the roof when the last document is in. */
-function lanterns(s){buzz([12,60,12,60,24]);if(still.matches||!s)return;var h=s.closest(".scene");if(!h)return;var a=s.getBoundingClientRect(),b=h.getBoundingClientRect(),i;
- for(i=0;i<14;i++){var l=el("i",{class:"lan",style:"left:"+(a.left-b.left+a.width*((i*37%100)/100))+"px;top:"+(a.top-b.top+10+i%4*16)+"px;--x:"+((i%2?1:-1)*(8+i*23%46))+"px;--d:"+i*70+"ms"});h.appendChild(l);setTimeout(function(q){q.remove()},2900,l)}}
 function buzz(p){try{if(navigator.vibrate&&!still.matches)navigator.vibrate(p)}catch(e){}}
 /* Rolls only the digits that changed. */
 function roll(n,t){t=String(t);var old=n._t;if(old===t)return;n._t=t;n.textContent="";t.split("").forEach(function(ch,i){var o=old===undefined?ch:old[i+old.length-t.length];n.appendChild(el("span",{class:"dg"+(o===ch?"":" nw"),"data-o":o&&o!==ch?o:null,text:ch}))})}
-/* The blue top of a screen: sky, title and what stands in front of it. */
-function crown(title,lead,towers,wide){return el("header",{class:"hero sub"},scene(towers),el("div",{class:"wrap",style:wide?"max-width:1080px":null},typeof title==="string"?el("h1",{tabindex:"-1","data-focus":true,text:title}):title,lead&&(typeof lead==="string"?el("p",{class:"lead",text:lead}):lead)))}
+/* The top of a screen: sky, landmarks and title. */
+function crown(title,lead,wide){return el("header",{class:"hero sub"},scene(),el("div",{class:"wrap",style:wide?"max-width:1080px":null},typeof title==="string"?el("h1",{tabindex:"-1","data-focus":true,text:title}):title,lead&&(typeof lead==="string"?el("p",{class:"lead",text:lead}):lead)))}
 
 /* ---------- moving between screens ---------- */
-var hot="",homeY=0,last0="";
-function mark(s){document.querySelectorAll(".tw.hot").forEach(function(x){x.classList.remove("hot")});if(s)s.classList.add("hot")}
-function place(h){return/^#\/client/.test(h)?.5:/^#\/(add|edit)\//.test(h)?1+(+(h.match(/\d+$/)||[1])[0])/10:/^#\/share/.test(h)?2:/^#\/help/.test(h)?3:/^#\/(signin|join|reset|account)/.test(h)?4:0}
+var homeY=0,last0="";
+function place(h){return/^#\/client/.test(h)?.5:/^#\/(add|edit|more)\//.test(h)?1+(+(h.match(/\d+$/)||[1])[0])/10:/^#\/share/.test(h)?2:/^#\/help/.test(h)?3:/^#\/(signin|join|reset|account)/.test(h)?4:0}
 function travel(){var h=location.hash,a=place(last0),b=place(h),was=last0;last0=h;
  var back=b===0&&/^#\/client/.test(was);
  function go1(){route();if(back)window.scrollTo(0,homeY)}
@@ -384,33 +399,42 @@ function check(w){
  else if(f.t==="pct"){var n=+x;if(isNaN(n)||n>100||n< -100)m="Please check this figure.";else if(f.k==="np"&&v("gp")!==""&&v("gp")!=null&&!isNaN(+v("gp"))&&n>+v("gp"))m="Please check this figure. Net is usually below gross."}
  else if(f.t==="money"&&!(+x>0)&&!f.ns)m="Please check this figure.";
  var e=w.querySelector(".err");e.textContent=m;e.hidden=!m;w.classList.toggle("bad",!!m);mk(w,!!m);return!m}
-function changed(k){keep();
+function changed(k){if(k==="hasFs"){["fs","fsYear","fsPrev"].forEach(function(q){delete S.v[q]});if(v("hasFs")==="No")S.v.fs="None yet"}keep();
  if(stepBox)stepBox.querySelectorAll(".f").forEach(function(w){if(!w._f)return;if(w._f.show){var hid=w.hidden;w.hidden=!w._f.show();if(hid&&!w.hidden&&w._f.oth&&w._f.k.indexOf(k)===0){var ti=w.querySelector("input");setTimeout(function(){ti.focus()},60)}};if(w._fill)w._fill();if(k==="turnover"&&w._word)w._word();if(k==="gp"&&w._f.k==="np")clear(w)});
  paint(k)}
-function complete(s){var ff=STEPS[s].f.slice();if(s===2&&v("existing")==="Yes")S.fac.forEach(function(i){ff=ff.concat(facFields(i))});
+function complete(s){var ff=STEPS[s].f.slice();if(s===2&&v("existing")==="Yes"){if(!S.fac.length)return false;S.fac.forEach(function(i){ff=ff.concat(facFields(i))})}
  return ff.every(function(f){if(f.opt||f.t==="note"||f.show&&!f.show())return true;var x=v(f.k);return!(x==null||x===""||Array.isArray(x)&&!x.length)||f.ns&&S.ns[f.k]})}
+
+// True when everything needed for the financial statements has been answered.
+function detailed(c){var o=S,r;S={v:asked(Object.assign({},c.v)),ns:c.ns||{},fac:c.fac||[]};r=complete(1)&&complete(2);S=o;return r}
 
 /* ---------- add or edit a client ---------- */
 function newDraft(){return{v:{},ns:{},fac:[],n:0,due:week(),consent:false,edit:"",lang:"en"}}
-function edit(c){A.ed=JSON.parse(JSON.stringify({v:c.v,ns:c.ns,fac:c.fac,n:c.n,due:c.due,consent:true,edit:c.id,lang:c.lang}));if(!Array.isArray(A.ed.v.security))A.ed.v.security=[];if(A.ed.v.sector==="Others")A.ed.v.sector="Other";keep()}
-function addScreen(i,id){
- var P=id?"#/edit/"+id+"/":"#/add/";
+function edit(c){A.ed=JSON.parse(JSON.stringify({v:asked(Object.assign({},c.v)),ns:c.ns,fac:c.fac,n:c.n,due:c.due,consent:true,edit:c.id,lang:c.lang}));if(!Array.isArray(A.ed.v.security))A.ed.v.security=[];if(A.ed.v.sector==="Others")A.ed.v.sector="Other";keep()}
+// Adding asks only what the document list needs. The rest is asked once, when the financial statements are wanted.
+function parts(mode,id){return mode==="more"?[1,2]:mode==="edit"?(detailed(A.list[id])?[0,1,2]:[0]):BANKER.every(function(f){return A.me[f.k]})?[0]:[0,3]}
+function addScreen(i,id,mode){
+ mode=mode||"add";var P="#/"+mode+"/"+(id?id+"/":""),w=(history.state||{}).w,D=id?A.ed:A.draft;
+ // The phone's Back button lands here after the client was saved: pass over the finished form.
+ if(w&&(!D||D.k!==w)){history.back();setTimeout(function(){if((history.state||{}).w===w&&location.hash.indexOf(P)===0)location.replace("#/")},400);return}
  if(id){if(!has(A.list,id)){home();return}if(!A.ed||A.ed.edit!==id)edit(A.list[id]);S=A.ed}
- else{if(!A.draft){if(i>1){location.replace("#/");return}A.draft=newDraft()}S=A.draft}
- showNav(id?"home":"plus");
- i=Math.min(Math.max(i||1,1),4)-1;
- for(var s=0;s<i;s++)if(!complete(s)){go(P+(s+1));return}
- var st=STEPS[i],box=el("div");stepBox=box;
- bar(S.edit?"Edit client":"Add client",function(){i?go(P+i):S.edit?go("#/client/"+S.edit):go("#/")},!S.edit&&(S.v.business||i)?el("button",{type:"button",text:"Start again",onclick:function(){dialog("Start again?","This clears what you have entered for this client.",null,[["Clear and start again",function(){S=null;A.draft=null;keep();go("#/add/1")}],["Keep it",null,"sec"]])}}):null);app.querySelector(".bar .wrap").style.maxWidth="1080px";
- var tw=tower(4,i,S.edit?hash(S.edit):1,"big hot");
- app.appendChild(crown(el("div",{},el("p",{class:"stepno",text:"Step "+(i+1)+" of 4"}),el("h1",{tabindex:"-1","data-focus":true,text:st.name}),el("ol",{class:"prog","aria-hidden":"true"},STEPS.map(function(_,n){return el("li",{class:n<=i?"on":""})}))),null,tw,true));
- requestAnimationFrame(function(){requestAnimationFrame(function(){lights(tw,i+1)})});
+ else{if(!A.draft){if(i>1){location.replace("#/");return}A.draft=newDraft()}S=A.draft;asked(S.v)}
+ if(!S.k)S.k=rid(6);history.replaceState({w:S.k},"");
+ if(mode!=="more")BANKER.forEach(function(f){if(!S.v[f.k])S.v[f.k]=A.me[f.k]||""});
+ var Q=parts(mode,id),N=Q.length;showNav(id?"home":"plus");
+ i=Math.min(Math.max(i||1,1),N)-1;
+ for(var s=0;s<i;s++)if(!complete(Q[s])){go(P+(s+1));return}
+ var k=Q[i],st=STEPS[k],last=i===N-1,box=el("div");stepBox=box;
+ bar(mode==="edit"?"Edit client":mode==="more"?"Back to the client":"Add client",function(){i?go(P+i):id?go("#/client/"+id):go("#/")},!id&&(S.v.business||i)?el("button",{type:"button",text:"Start again",onclick:function(){dialog("Start again?","This clears what you have entered for this client.",null,[["Clear and start again",function(){S=null;A.draft=null;keep();history.replaceState(null,"");go("#/add/1")}],["Keep it",null,"sec"]])}}):null);app.querySelector(".bar .wrap").style.maxWidth="1080px";
+ app.appendChild(crown(el("div",{},N>1&&el("p",{class:"stepno",text:"Step "+(i+1)+" of "+N}),el("h1",{tabindex:"-1","data-focus":true,text:mode==="add"&&k===0?"New client":st.name}),mode==="more"&&!i&&el("p",{class:"lead",text:"Two short steps, then we prepare the statements."}),N>1&&el("ol",{class:"prog","aria-hidden":"true"},Q.map(function(_,n){return el("li",{class:n<=i?"on":""})}))),null,true));
  var g=el("div",{class:"grid"});box.appendChild(g);
- if(i<3){st.f.forEach(function(f){var w=field(f);if(f.show)w.hidden=!f.show();g.appendChild(w)});if(i===2)facilities(g)}else finish(g);
+ st.f.forEach(function(f){var w=field(f);if(f.show)w.hidden=!f.show();g.appendChild(w)});
+ if(k===2)facilities(g);
+ if(k===0){if(BANKER.every(function(f){return A.me[f.k]||S.v[f.k]})&&N!==2)mine(g);if(mode==="add")consent(g)}
  var cnt=el("span");function up(){cnt.textContent=count(docs(S).length,"document")+" to collect"}hooks.push(up);up();
- box.appendChild(el("div",{class:"nav"},el("button",{type:"button",class:"txt count",onclick:function(){dialog("Documents to collect",null,mini(),[["Close",null,"sec"]])}},icon("doc"),cnt),
-  el("button",{type:"submit",class:"btn",text:i<3?"Next":S.edit?"Save changes":"Get the list"})));
- var form=el("form",{class:"form",novalidate:true,autocomplete:"off"},box);form.onsubmit=function(e){e.preventDefault();next(i)};
+ box.appendChild(el("div",{class:"nav"},mode!=="more"&&el("button",{type:"button",class:"txt count",onclick:function(){dialog("Documents to collect",null,mini(),[["Close",null,"sec"]])}},icon("doc"),cnt),
+  el("button",{type:"submit",class:"btn",text:!last?"Next":mode==="edit"?"Save changes":mode==="more"?"Send to R&A Consultants":"Get the list"})));
+ var form=el("form",{class:"form",novalidate:true,autocomplete:"off"},box);form.onsubmit=function(e){e.preventDefault();next(k,last,P+(i+2),mode)};
  var h=el("h2"),dl=el("dl",{class:"facts"}),ul=el("div");
  function side(){h.textContent=(v("business")||"").trim()||"New client";dl.textContent="";[["Business form",v("form")],["Turnover",v("turnover")&&"PKR "+words(v("turnover"))],["Financing",v("amount")&&"PKR "+words(v("amount"))]].forEach(function(r){if(r[1])dl.appendChild(el("div",{},el("dt",{text:r[0]}),el("dd",{text:r[1]})))});ul.textContent="";ul.appendChild(mini())}
  hooks.push(side);side();
@@ -436,43 +460,36 @@ function facilities(g){
    box.appendChild(el("section",{class:"fac open","aria-label":"Facility "+(n+1)},el("header",{},el("h2",{text:"Facility "+(n+1)}),del),gg))});
   err.hidden=true;box.appendChild(err);add.hidden=S.fac.length>=8;box.appendChild(add);box.appendChild(row);sum()}
  Object.defineProperty(S,"_draw",{value:draw,configurable:true,enumerable:false});
- function vis(){var y=v("existing")==="Yes";if(y&&!S.fac.length)addF();if(box.hidden===y||!box.firstChild){box.hidden=!y;if(y)draw()}err.hidden=true;sum()}
- g.appendChild(box);hooks.push(vis);vis()}
+ var hd=el("h2",{class:"f",style:"font-size:20px;margin-bottom:-4px",text:"Existing financing"});
+ function vis(){var y=v("existing")==="Yes";hd.hidden=!y;if(y&&!S.fac.length)addF();if(box.hidden===y||!box.firstChild){box.hidden=!y;if(y)draw()}err.hidden=true;sum()}
+ g.appendChild(hd);g.appendChild(box);hooks.push(vis);vis()}
 
-function shown(f){var x=v(f.k);if(f.ns&&S.ns[f.k])return"Not sure";if(x==null||x===""||Array.isArray(x)&&!x.length)return"";
- return f.t==="money"?pkr(x):f.t==="pct"?x+"%":Array.isArray(x)?x.join(", "):String(x)}
-function finish(g){
- BANKER.forEach(function(f){if(!S.v[f.k])S.v[f.k]=A.me[f.k]||""});
- var mine=el("div",{class:"grid",style:"grid-column:1/-1"});g.appendChild(mine);
- function form(){mine.textContent="";mine.appendChild(el("h2",{class:"f",style:"font-size:20px",text:"Your details"}));BANKER.forEach(function(f){mine.appendChild(field(f))})}
- if(BANKER.every(function(f){return S.v[f.k]}))mine.appendChild(el("div",{class:"mine"},el("div",{},el("b",{text:v("bankerName")}),el("span",{text:v("bank")+", "+v("branch")})),el("button",{type:"button",class:"txt","aria-label":"Change your details",text:"Change",onclick:function(){form();mine.querySelector("input").focus()}})));
- else form();
- g.appendChild(field({k:"_due",l:"Documents due by",t:"date",e:"Choose a date",was:S.edit?S.due:""}));
- g.appendChild(el("details",{class:"rev"},el("summary",{},"Check the client\u2019s details",icon("fold")),[0,1,2].map(function(s){var dl=el("dl",{class:"facts"});
-  STEPS[s].f.forEach(function(f){if(f.t==="note"||f.show&&!f.show())return;var t=shown(f);if(t)dl.appendChild(el("div",{},el("dt",{text:f.r||f.l.replace(/\?$/,"")}),el("dd",{text:t})))});
-  if(s===2&&v("existing")==="Yes")S.fac.forEach(function(i,n){var F=facFields(i);dl.appendChild(el("div",{},el("dt",{text:"Facility "+(n+1)}),el("dd",{},facName(i),el("br"),"Outstanding: "+shown(F[3]),el("br"),"Remaining tenor: "+shown(F[5]))))});
-  return el("div",{},el("header",{},el("h3",{text:STEPS[s].name}),el("button",{type:"button",class:"txt","aria-label":"Edit "+STEPS[s].name,text:"Edit",onclick:function(){go((S.edit?"#/edit/"+S.edit+"/":"#/add/")+(s+1))}})),dl)})));
+// The banker's own details: one line, opened only to change them.
+function mine(g){
+ var b=el("div",{class:"grid",style:"grid-column:1/-1"});g.appendChild(b);
+ b.appendChild(el("div",{class:"mine"},el("div",{},el("b",{text:v("bankerName")}),el("span",{text:v("bank")+", "+v("branch")})),el("button",{type:"button",class:"txt","aria-label":"Change your details",text:"Change",onclick:function(){
+  b.textContent="";b.appendChild(el("h2",{class:"f",style:"font-size:20px",text:"Your details"}));BANKER.forEach(function(f){b.appendChild(field(f))});b.querySelector("input").focus()}})))}
+function consent(g){
  var c=el("input",{type:"checkbox",id:"agree"}),er=el("p",{class:"err",hidden:true,text:"Tick this box to continue"});c.checked=S.consent;c.onchange=function(){S.consent=c.checked;er.hidden=true;keep()};
  g.appendChild(el("div",{class:"consent"},el("label",{class:"ck"},c,"My client has agreed to share these details with R&A Consultants for the preparation of financial statements."),er));
- g.appendChild(el("p",{class:"f hint",style:"margin-top:-8px",text:"You and R&A Consultants can see this client, the files and what is pending. Other bankers cannot."}));
  g.appendChild(el("div",{style:"position:absolute;left:-9999px","aria-hidden":"true"},el("input",{type:"text",tabindex:"-1",autocomplete:"off",oninput:function(){trap=this.value}})))}
 
-function next(i){
+function next(k,last,to,mode){
  var bad=[];stepBox.querySelectorAll(".f").forEach(function(w){if(w._f&&!w.closest("[hidden]")&&!check(w))bad.push(w)});
- if(i===2&&v("existing")==="Yes"){var e0=stepBox.querySelector(".facerr"),bl=S.fac.filter(blankFac);
+ if(k===2&&v("existing")==="Yes"){var e0=stepBox.querySelector(".facerr"),bl=S.fac.filter(blankFac);
   if(bl.length&&S.fac.length>bl.length){S.fac=S.fac.filter(function(x){return bl.indexOf(x)<0});keep();S._draw();bad=[];stepBox.querySelectorAll(".f").forEach(function(w){if(w._f&&!w.closest("[hidden]")&&!check(w))bad.push(w)})}
-  if(!bad.length){var un=S.fac.filter(function(x){return!facDone(x)})[0];if(un!=null){S.fo=un;S._draw();next(i);return}
+  if(!bad.length){var un=S.fac.filter(function(x){return!facDone(x)})[0];if(un!=null){S.fo=un;S._draw();next(k,last,to,mode);return}
    if(S.fac.length>1&&S.fac.every(function(x){return v("x"+x+"_type")==="Other"})){e0.hidden=false;S.fo=S.fac[0];S._draw();e0=stepBox.querySelector(".facerr");e0.hidden=false;e0.scrollIntoView({block:"center"});return}}}
  if(bad.length){var t=bad[0].querySelector("input:not(:disabled),select,button.in");t.focus({preventScroll:true});bad[0].scrollIntoView({block:"center"});return}
- if(i===0&&!S.edit&&!S.dup){var nn=function(x){return(x||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"")},same=Object.keys(A.list).filter(function(q){return nn(A.list[q].v.business)===nn(v("business"))})[0];
-  if(same){dialog("Already in your list",A.list[same].v.business.trim()+" is one of your clients.",null,[["Open this client",function(){S=null;A.draft=null;keep();go("#/client/"+same)}],["Add it again",function(){S.dup=1;keep();next(i)},"sec"]]);return}}
- var low=i===1&&v("turnover")<1e5?["turnover","a year"]:i===2&&v("amount")<5e4?["amount","of financing"]:null;
- if(low&&S.sure!==low[0]+v(low[0])){dialog("Is this right?",pkr(v(low[0]))+" "+low[1]+".",null,[["Yes, it is right",function(){S.sure=low[0]+v(low[0]);keep();next(i)}],["Change it",function(){setTimeout(function(){var z=stepBox&&stepBox.querySelector('[data-k="'+low[0]+'"] input');if(z)z.focus()},50)},"sec"]]);return}
- if(i<3){go((S.edit?"#/edit/"+S.edit+"/":"#/add/")+(i+2));return}
- if(!S.consent){stepBox.querySelector(".consent .err").hidden=false;$("agree").focus();return}
+ if(k===0&&!S.edit&&!S.dup){var nn=function(x){return(x||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"")},same=Object.keys(A.list).filter(function(q){return nn(A.list[q].v.business)===nn(v("business"))})[0];
+  if(same){dialog("Already in your list",A.list[same].v.business.trim()+" is one of your clients.",null,[["Open this client",function(){S=null;A.draft=null;keep();go("#/client/"+same)}],["Add it again",function(){S.dup=1;keep();next(k,last,to,mode)},"sec"]]);return}}
+ var low=k===1&&v("turnover")<1e5?["turnover","a year"]:k===2&&v("amount")<5e4?["amount","of financing"]:null;
+ if(low&&S.sure!==low[0]+v(low[0])){dialog("Is this right?",pkr(v(low[0]))+" "+low[1]+".",null,[["Yes, it is right",function(){S.sure=low[0]+v(low[0]);keep();next(k,last,to,mode)}],["Change it",function(){setTimeout(function(){var z=stepBox&&stepBox.querySelector('[data-k="'+low[0]+'"] input');if(z)z.focus()},50)},"sec"]]);return}
+ if(mode==="add"&&!S.consent){var ag=$("agree");if(ag){stepBox.querySelector(".consent .err").hidden=false;ag.focus()}else go("#/add/1");return}
+ if(!last){if(mode==="more"){var half=A.list[S.edit];["v","ns","fac","n"].forEach(function(q){half[q]=JSON.parse(JSON.stringify(S[q]))});touch(half)}go(to);return} // leaving half way keeps the answers
  var m=meOf(S.v);if(JSON.stringify(m)!==JSON.stringify(A.me)){A.me=m;A.meAt=Date.now();A.meC=0}
  var c=S.edit&&A.list[S.edit],fresh=!c;
- if(fresh){c={id:newId(),key:rid(20),ct:rid(16),files:{},tick:{},lang:"en",sent:"",remind:"",ref:"",status:"New",fail:0};A.list[c.id]=c}
+ if(fresh){c={id:newId(),key:rid(20),ct:rid(16),files:{},tick:{},lang:"en",sent:"",remind:"",ref:"",status:"New",fail:0,none:{}};S.due=week();A.list[c.id]=c}
  [["form"],["sector"],["purpose"]].forEach(function(k){if(S.v[k[0]]!=="Other")delete S.v[k[0]+"Other"]});if((S.v.security||[]).indexOf("Other")<0)delete S.v.securityOther;
  Object.keys(S.v).forEach(function(k){var q=k.match(/^x(\d+)_/);if(q&&S.fac.indexOf(+q[1])<0||/_typeOther$/.test(k)&&S.v[k.slice(0,-5)]!=="Other")delete S.v[k]});
  ["v","ns","fac","n","due"].forEach(function(k){c[k]=S[k]});
@@ -480,7 +497,7 @@ function next(i){
  if(!c.tick.reg&&reg.need.length&&reg.need.every(function(n){return held.indexOf(n)>-1}))c.tick.reg=iso(new Date());
  if(S.edit)A.ed=null;else A.draft=null;S=null;touch(c);later(50);
  app.style.pointerEvents="none";setTimeout(function(){app.style.pointerEvents=""},600); // a double tap must not tick a document
- history.replaceState(null,"","#/client/"+c.id);route();if(!fresh)toast("Changes saved")}
+ history.replaceState(null,"","#/client/"+c.id);last0=location.hash;route();if(mode==="more"){refer(c);return}if(!fresh)toast("Changes saved")}
 /* ---------- shared parts of a screen ---------- */
 function bar(label,back,right){app.appendChild(el("div",{class:"bar",role:"navigation","aria-label":"This page"},el("div",{class:"wrap"},el("button",{type:"button",onclick:back},icon("back"),label),right||null)))}
 function logo(){return el("img",{src:"logo.png",width:"588",height:"122",alt:"R&A Consultants, taxation and accounting services"})}
@@ -497,10 +514,10 @@ function accountBox(n){return el("section",{class:"box noprint"},el("h2",{text:"
 
 /* ---------- first visit ---------- */
 function welcome(){
- showNav("home");app.appendChild(el("main",{class:"gate"},el("div",{class:"hero tall"},scene([[5,0],[6,3],[7,1],[6,4],[4,2]].map(function(x,i){var t=tower(x[0],x[0],x[1]+(i===2?4:0),"show");t.style.setProperty("--n",i);return t}),"first"),el("div",{class:"wrap"},el("div",{class:"plate"},logo()),
+ showNav("home");app.appendChild(el("main",{class:"gate"},el("div",{class:"hero tall"},scene(),el("div",{class:"wrap"},el("div",{class:"plate"},logo()),
   el("h1",{tabindex:"-1","data-focus":true,text:"Get client documents in on time"}),
-  el("p",{class:"lead",text:"Add a client, send the document list on WhatsApp, and watch each one light up as it arrives."}))),el("div",{class:"in0"},
-  el("div",{class:"stack"},el("a",{class:"btn",href:"#/add/1",text:A.draft?"Continue adding your client":"Add your first client"}),el("p",{class:"small",text:"About 3 minutes. No account needed."}),
+  el("p",{class:"lead",text:"Add a client, send the document list on WhatsApp, and see what has arrived."}))),el("div",{class:"in0"},
+  el("div",{class:"stack"},el("a",{class:"btn",href:"#/add/1",text:A.draft?"Continue adding your client":"Add your first client"}),el("p",{class:"small",text:"6 short answers. No account needed."}),
    CONFIG.FIREBASE&&el("a",{class:"btn sec",href:"#/signin",text:"Sign in"}),waBtn()),
   el("p",{class:"small trust",text:"R&A Consultants prepares financial statements for bank submission. Other bankers cannot see the clients you add."}),
   el("p",{class:"small",style:"margin-top:4px"},el("a",{class:"txt",href:"#/help",text:"How it works"})))))}
@@ -512,29 +529,28 @@ function wipe(){var un=Object.keys(A.list).some(function(i){return A.uid?!A.list
 var used=Date.now();["pointerdown","keydown","scroll"].forEach(function(e){window.addEventListener(e,function(){used=Date.now()},{passive:true,capture:true})});
 function idle(){if(!A.uid||!auth||Date.now()-used<IDLE||!matchMedia("(pointer:fine)").matches||Object.keys(A.list).some(function(i){return!A.list[i].c}))return;var id=A.uid,m=A.email;auth.leave().catch(function(){}).then(function(){leaveTo(id,"#/signin");lastEmail=m;notice="You were signed out after 30 minutes without use."})}
 var IDLE=18e5;setInterval(idle,3e4);
-function city(all){return all.filter(function(c){return!finished(c)}).sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:b.at-a.at}).slice(0,7).map(function(c){var t=towerOf(c,"rise");t.onclick=function(){hot=c.id;homeY=window.scrollY;mark(t);go("#/client/"+c.id)};return t})}
 function home(){
  sweep();var all=Object.keys(A.list).map(function(i){return A.list[i]});
  if(!all.length&&!A.uid){welcome();return}
  showNav("home");
  var nm=first(A.me.bankerName||A.name),body=el("div",{class:"wrap"});
- app.appendChild(el("header",{class:"hero main"},scene(city(all)),el("div",{class:"wrap"},el("div",{class:"r"},el("div",{class:"mk"},el("img",{src:"mark.png",width:"248",height:"122",alt:"R&A Consultants"})),el("span",{class:"gap"}),waBtn("WhatsApp us","slim"),CONFIG.FIREBASE&&el("button",{type:"button",class:"me","aria-label":A.uid?"Your account":"Sign in",onclick:function(){go(A.uid?"#/account":"#/signin")}},icon("me"))),
+ app.appendChild(el("header",{class:"hero main"},scene(),el("div",{class:"wrap"},el("div",{class:"r"},el("div",{class:"mk"},el("img",{src:"mark.png",width:"248",height:"122",alt:"R&A Consultants"})),el("span",{class:"gap"}),waBtn("WhatsApp us","slim"),CONFIG.FIREBASE&&el("button",{type:"button",class:"me","aria-label":A.uid?"Your account":"Sign in",onclick:function(){go(A.uid?"#/account":"#/signin")}},icon("me"))),
   el("h1",{tabindex:"-1","data-focus":true},"Assalamualaikum"+(nm?",":""),nm&&el("br"),nm))));
  app.appendChild(el("main",{class:"sheet"},body));
  function row(c){
-  var w=pending(c),n=days(c.due),s=stage(c),act=null,L=[];
+  var w=toAsk(c),no=pending(c).length-w.length,mix=(c.files||{}).mix,n=days(c.due),s=stage(c),act=null,L=[];
   if(!finished(c)){
+   if(mix)L.push(el("span",{text:count(mix,"photo or file","photos or files")+" being sorted"}));
    if(w.length){L.push(el("span",{text:count(w.length,"document")+" pending"}),el("span",{class:n<=0?"now":"",text:dueText(c)}));act=remindBtn(c,c.sent?"Remind":"Send list","sec")}
-   else L.push(el("span",{class:"fine"},icon("ok"),"All documents received"));
+   else L.push(no?el("span",{text:"Client does not have "+count(no,"document")}):el("span",{class:"fine"},icon("ok"),"All documents received"));
    if(!w.length&&!s)act=el("button",{type:"button",class:"btn two",text:"Get financials prepared",onclick:function(){askRefer(c)}})}
   if(s)L.push(el("span",{text:s}));
-  var t=towerOf(c,"mini"+(hot===c.id?" hot":""));return el("li",{},el("a",{class:"open",href:"#/client/"+c.id,onclick:function(){hot=c.id;homeY=window.scrollY;mark(t)}},t,el("span",{class:"tx"},el("b",{text:c.v.business}),L)),act)}
+  return el("li",{},el("a",{class:"open",href:"#/client/"+c.id,onclick:function(){homeY=window.scrollY}},towerOf(c,"mini"),el("span",{class:"tx"},el("b",{text:c.v.business}),L)),act)}
  var n1=el("b"),n2=el("b"),stats=el("div",{class:"stats"},el("div",{class:"hd"},el("h2",{text:"Active clients"}),n1),el("div",{class:"hd"},el("h2",{text:"Documents pending"}),n2));
  function up(w){if(w&&w!=="status")return;body.textContent="";all=Object.keys(A.list).map(function(i){return A.list[i]});
   var live=all.filter(function(c){return!finished(c)}),done=all.filter(finished);
-  live.sort(function(a,b){var x=pending(a).length?0:1,y=pending(b).length?0:1;return x-y||(a.due<b.due?-1:a.due>b.due?1:b.at-a.at)});
-  roll(n1,live.length);roll(n2,live.reduce(function(t,c){return t+pending(c).length},0));body.appendChild(stats);
-  var ct=app.querySelector(".city");if(ct&&w){ct.textContent="";city(all).forEach(function(t){ct.appendChild(t)})}
+  live.sort(function(a,b){var x=toAsk(a).length?0:1,y=toAsk(b).length?0:1;return x-y||(a.due<b.due?-1:a.due>b.due?1:b.at-a.at)});
+  roll(n1,live.length);roll(n2,live.reduce(function(t,c){return t+toAsk(c).length},0));body.appendChild(stats);
   if(live.length)body.appendChild(el("ul",{class:"cl"},live.map(row)));
   else body.appendChild(el("div",{class:"none"},el("p",{style:"margin-bottom:18px",text:done.length?"No active clients right now.":"Your clients will show here, with the documents still pending."}),el("a",{class:"btn",href:"#/add/1",onclick:addClick,text:"Add a client"})));
   if(A.draft&&A.draft.v.business)body.insertBefore(el("section",{class:"box half"},el("p",{},el("b",{text:A.draft.v.business}),"Not finished yet"),el("a",{class:"btn sec",href:"#/add/1",text:"Continue"})),body.firstChild);
@@ -556,13 +572,13 @@ function attach(c,doc,name){
 function client(id){
  var c=has(A.list,id)?A.list[id]:null;if(!c){location.replace("#/");return}showNav("home");
  bar("My clients",function(){go("#/")});poll();
- var x=c.v,L=docs(c),due=el("div",{class:"due"}),pr=el("div",{class:"pr",role:"status"}),gn=el("b",{class:"gn"}),pt=document.createTextNode(""),pb=el("i"),tw=towerOf(c,"big hot"),had=null,st=el("div",{class:"save"}),foot=el("div",{class:"stack"}),top=el("div",{class:"stack"}),mid=el("div"),stg=el("p",{class:"fine",style:"margin-top:6px"});
+ var x=c.v,L=docs(c),due=el("div",{class:"due"}),pr=el("div",{class:"pr",role:"status"}),gn=el("b",{class:"gn"}),pt=document.createTextNode(""),pb=el("i"),mx=el("p",{class:"mx"}),st=el("div",{class:"save"}),foot=el("div",{class:"stack"}),top=el("div",{class:"stack"}),mid=el("div"),stg=el("p",{class:"fine",style:"margin-top:6px"});
  function up(){
-  var w=pending(c),got=L.length-w.length,n=days(c.due),s=stage(c),ref=c.ref==="yes";
-  due.textContent="";if(w.length){due.appendChild(el("span",{},"Documents due ",el("b",{class:n<=0?"now":"",text:(n===0?"today, ":n===1?"tomorrow, ":"")+(n===0||n===1?short(c.due):nice(c.due))})));due.appendChild(el("button",{type:"button",class:"txt noprint","aria-label":"Change the due date",text:"Change",onclick:changeDue}))}
+  var w=pending(c),ask=toAsk(c),mix=(c.files||{}).mix,got=L.length-w.length,n=days(c.due),s=stage(c),ref=c.ref==="yes";
+  mx.hidden=!mix;mx.textContent=mix?"The client sent "+count(mix,"photo or file","photos or files")+" together. R&A Consultants is sorting them, and this list updates by itself.":"";
+  due.textContent="";if(ask.length){due.appendChild(el("span",{},"Documents due ",el("b",{class:n<=0?"now":"",text:(n===0?"today, ":n===1?"tomorrow, ":"")+(n===0||n===1?short(c.due):nice(c.due))})));due.appendChild(el("button",{type:"button",class:"txt noprint","aria-label":"Change the due date",text:"Change",onclick:changeDue}))}
   if(!pr.firstChild){pr.appendChild(gn);pr.appendChild(pt);pr.appendChild(el("div",{"aria-hidden":"true"},pb))}
   pr.className="pr"+(w.length?"":" all");gn.hidden=!w.length;roll(gn,got);pt.data=w.length?" of "+L.length+" received":"All documents received";pb.style.transform="scaleX("+got/L.length+")";
-  if(had!==got){lights(tw,got);if(had!==null&&!w.length)lanterns(tw);had=got}
   stg.textContent=s&&!(ref&&c.status==="New")?s:"";stg.hidden=!stg.textContent;
   st.className="save"+(c.s||!c.fail?"":" bad");st.textContent="";
   st.appendChild(el("span",{text:c.s?"Saved"+(c.remind||c.sent?". Last WhatsApp message: "+short(c.remind||c.sent):""):c.fail?navigator.onLine===false?"No internet. Kept on this device, and sent by itself when you are back online.":"Not saved yet. It will try again by itself.":"Saving\u2026"}));
@@ -573,10 +589,10 @@ function client(id){
     el("div",{class:"links"},el("button",{type:"button",class:"txt",text:"Add next client",onclick:function(){addClick()}}),el("a",{class:"txt",href:"#/share",text:"Share with a colleague"}))));
   if(c.ref==="fail")mid.appendChild(el("section",{class:"box"},el("h2",{text:"Not sent yet"}),el("p",{text:"The request did not reach us. Try again, or tell us on WhatsApp."}),el("div",{class:"stack"},el("button",{type:"button",class:"btn",text:"Try again",onclick:function(){refer(c)}}),el("a",{class:"btn sec",target:"_blank",rel:"noopener",href:wa(CONFIG.WHATSAPP,"Assalam o Alaikum, please prepare the financial statements of "+x.business.trim()+".\nReference: "+c.id+"\n"+x.bankerName.trim()+", "+x.bank.trim()+", "+x.branch.trim()),text:"Tell us on WhatsApp"}))));
   if(CONFIG.FIREBASE&&!A.uid)mid.appendChild(accountBox(Object.keys(A.list).length));
-  foot.textContent="";top.textContent="";var low=w.length;
-  if(w.length&&!finished(c))top.appendChild(remindBtn(c,!c.sent?"Send the list on WhatsApp":(c.remind||c.sent)===iso(new Date())?"Sent today: "+w.length+" pending":"Remind client: "+w.length+" pending"));
-  if(!ref&&c.ref!=="fail"&&!finished(c)){var wait=c.ref==="wait",to=low?foot:top;to.appendChild(el("button",{type:"button",class:"btn"+(w.length?" sec":""),disabled:wait,text:wait?"Sending\u2026":"Get the financials prepared",onclick:function(){askRefer(c)}},wait&&el("i",{class:"spin"})));to.appendChild(el("p",{class:"small",style:"margin-top:-4px;grid-column:1/-1",text:"We will contact you shortly."}))}
-  ff.hidden=!foot.firstChild;tt.hidden=!top.firstChild;if(lg)lg.hidden=!w.length||finished(c)}
+  foot.textContent="";top.textContent="";var low=ask.length;
+  if(low&&!finished(c))top.appendChild(remindBtn(c,!c.sent?"Send the list on WhatsApp":(c.remind||c.sent)===iso(new Date())?"Sent today: "+low+" pending":"Remind client: "+low+" pending"));
+  if(!ref&&c.ref!=="fail"&&!finished(c)){var wait=c.ref==="wait",to=low?foot:top;to.appendChild(el("button",{type:"button",class:"btn"+(low?" sec":""),disabled:wait,text:wait?"Sending\u2026":"Get the financials prepared",onclick:function(){askRefer(c)}},wait&&el("i",{class:"spin"})));to.appendChild(el("p",{class:"small",style:"margin-top:-4px;grid-column:1/-1",text:"We will contact you shortly."}))}
+  ff.hidden=!foot.firstChild;tt.hidden=!top.firstChild;if(lg)lg.hidden=!low||finished(c)}
  function changeDue(){var i=el("input",{class:"in",type:"date",min:iso(new Date()),id:"nd"});i.value=c.due;
   dialog("Documents due by",null,el("div",{style:"margin-top:14px"},el("label",{class:"l",for:"nd",style:"position:absolute;left:-9999px",text:"Due date"}),i),[["Save",function(){if(!i.value||i.value<iso(new Date())&&i.value!==c.due){toast("Choose today or a later date");return false}if(i.value!==c.due){c.due=i.value;touch(c);up()}}],["Cancel",null,"sec"]])}
  var seg=el("div",{class:"seg",role:"radiogroup","aria-label":"Message language"},[["en","English"],["ur","اردو"]].map(function(o){var r=el("input",{type:"radio",name:"lang"});r.checked=c.lang===o[0];r.onchange=function(){c.lang=o[0];c.at=Date.now();c.c=0;keep();later(900);up()};return el("label",{},r,el("span",{lang:o[0],text:o[1]}))}));
@@ -584,17 +600,16 @@ function client(id){
  app.appendChild(el("div",{class:"ph"},el("img",{src:"logo.png",alt:"R&A Consultants"}),el("div",{},x.bankerName,el("br"),x.bank+", "+x.branch,el("br"),x.bankerPhone)));
  app.appendChild(crown(el("div",{},el("h1",{tabindex:"-1","data-focus":true,text:x.business}),
   el("p",{class:"who"},(x.contact||"").trim()+((x.contact||"").trim()&&mobile(x.clientPhone)?", ":""),mobile(x.clientPhone)&&el("a",{href:"tel:+"+mobile(x.clientPhone),text:x.clientPhone})),
-  pr,stg),null,tw));app.querySelector(".hero").classList.add("one");
+  pr,stg)));app.querySelector(".hero").classList.add("one");
  app.appendChild(el("main",{class:"page wrap"},
-  due,tt,
-  el("ul",{class:"docs"},L.map(function(d){var i=el("input",{type:"checkbox"}),m=el("em");function t(){m.textContent=c.tick[d.id]?short(c.tick[d.id]):"Pending"}i.checked=!!c.tick[d.id];t();
+  due,lg=el("div",{class:"lang noprint"},el("span",{style:"font-weight:600;font-size:15px",text:"Message language"}),seg),tt,mx,
+  el("ul",{class:"docs"},L.map(function(d){var i=el("input",{type:"checkbox"}),m=el("em");function t(){var no=(c.none||{})[d.id]&&!c.tick[d.id];m.className=no?"no":"";m.textContent=c.tick[d.id]?short(c.tick[d.id]):no?"Client does not have this":"Pending"}i.checked=!!c.tick[d.id];t();
    i.onchange=function(){buzz(8);if(i.checked)c.tick[d.id]=iso(new Date());else delete c.tick[d.id];t();touch(c);up()};
    hooks.push(function(){i.checked=!!c.tick[d.id];t()});
    return el("li",{},el("label",{},i,el("span",{},el("b",{text:d.en}),el("small",{text:d.enh})),m),attach(c,d.id,d.en))}),
    el("li",{},el("p",{class:"oth"},"Anything else"),attach(c,"other","another document"))),
   el("p",{class:"small noprint",style:"margin-top:12px",text:"Attach a file to send it to R&A Consultants, or tick a document you have on paper. The bank may ask for others."}),
   ff,st,mid,
-  lg=el("div",{class:"lang noprint"},el("span",{style:"font-weight:600;font-size:15px",text:"Message language"}),seg),
   el("div",{class:"links noprint"},el("button",{type:"button",class:"txt",text:"Edit details",onclick:function(){edit(c);go("#/edit/"+c.id+"/1")}}),el("button",{type:"button",class:"txt",text:"Save as PDF",onclick:function(){window.print()}}),el("button",{type:"button",class:"txt red",text:"Remove client",onclick:function(){dialog("Remove "+x.business.trim()+"?","It leaves your list on every device. R&A Consultants keeps its own record.",null,[["Remove",function(){drop(c.id);keep();later(300);go("#/");toast("Client removed")}],["Keep it",null,"sec"]])}})),
   null));
  hooks.push(up);up()}
@@ -604,9 +619,9 @@ var installer=null;window.addEventListener("beforeinstallprompt",function(e){e.p
 function help(){
  showNav("help");bar("Help",function(){go("#/")});
  function r(ic,t,s,f,href){return el("li",{},href?el("a",{href:href,target:/^http/.test(href)?"_blank":null,rel:"noopener"},icon(ic),el("span",{},t,s&&el("small",{text:s}))):el("button",{type:"button",onclick:f},icon(ic),el("span",{},t,s&&el("small",{text:s}))))}
- app.appendChild(crown("How it works","Each client is a building. A floor lights up for every document received.",[tower(4,1,1,"rise"),tower(5,3,4,"rise"),tower(6,6,3,"rise")]));
+ app.appendChild(crown("How it works","Add a client, send the list, and follow what is still pending."));
  app.appendChild(el("main",{class:"page wrap"},
-  el("ol",{class:"how"},["Add a client. The document list is made from your answers.","Send the list to the client on WhatsApp, in English or Urdu. They can upload files from the link.","Attach files that reach you, or tick what you have on paper. Reminders name only what is still pending.","Press \u201cGet the financials prepared\u201d and we will contact you shortly."].map(function(t){return el("li",{text:t})})),
+  el("ol",{class:"how"},["Add a client with 6 answers. The document list is made from them.","Send the list on WhatsApp, in English or Urdu. The client opens the link and sends all the photos together.","Attach files that reach you, or tick what you have on paper. Reminders name only what is still pending.","Press \u201cGet the financials prepared\u201d. Two short steps the first time, and we will contact you shortly."].map(function(t){return el("li",{text:t})})),
   el("div",{class:"stack",style:"margin-top:22px"},waBtn("WhatsApp 0334\u00a03832314")),
   el("ul",{class:"rows"},
    CONFIG.FIREBASE&&r("me",A.uid?"Your account":"Sign in or create an account",A.uid?A.email:"Keep your list on any phone or computer",null,A.uid?"#/account":"#/signin"),
@@ -695,66 +710,98 @@ function account(){
    var d=dialog("Delete your account?","Your login and client list are deleted from every device. R&A Consultants keeps its own record of clients already sent.",el("div",{style:"margin-top:14px"},p&&p[1],e),[["Delete my account",null],["Keep it",null,"sec"]]);
    d.querySelector(".stack .btn").onclick=function(){var b=this;run(b,e,async function(){var id=A.uid;await auth.erase(p&&p[0].value,Object.keys(A.list).concat(A.gone));d.close();leaveTo(id,"#/","Account deleted")})}}})))}
 
-/* ---------- the client's own page: agree first, then the one-page figures ---------- */
+/* ---------- the client's own page: say what is needed, send it all with one button ---------- */
 var G={lang:"en",v:{}};
-var T={en:{h:"Your business figures",s:"Use the last full year. Estimates are fine.",b:"Business name",y:"Year ended",f:["Total sales","Total purchases","Main expenses","Stock in hand","Money customers owe you","Money you owe suppliers"],go:"Send on WhatsApp",ra:"Send to R&A Consultants",e:"Enter the business name and at least one figure",o:"اردو",hint:"Rent, salaries, electricity and similar"},
- ur:{h:"آپ کے کاروباری اعداد",s:"پچھلے پورے سال کے اعداد لکھیں۔ اندازہ بھی ٹھیک ہے۔",b:"کاروبار کا نام",y:"سال کا اختتام",f:["کل فروخت","کل خریداری","بڑے اخراجات","موجودہ اسٹاک","گاہکوں سے وصول ہونے والی رقم","سپلائرز کو دینے والی رقم"],go:"واٹس ایپ پر بھیجیں",ra:"R&A Consultants کو بھیجیں",e:"کاروبار کا نام اور کم از کم ایک رقم لکھیں",o:"English",hint:"کرایہ، تنخواہیں، بجلی وغیرہ"}};
-var CT={en:{h:"Documents for ",by:" has asked for these so that R&A Consultants can prepare your financial statements.",up:"Upload",more:"Upload more",sent:"Received",u:"Only R&A Consultants can open these files. They are used only for your financial statements. To have them deleted, WhatsApp 0334 3832314.",ask:"Ask a question on WhatsApp",w:"Please wait\u2026",bad:"This link did not open. Check your internet and try again, or ask your banker for a new message.",r:"Try again",endh:"This request is finished",end:"Nothing more can be sent from this link. If you still have a document to share, please message your banker or R&A Consultants.",send:"Send the figures",done:"Received. Thank you.",no:"Not sent. Check your internet and try again.",other:"Any other document"},
- ur:{h:"دستاویزات: ",by:" نے یہ دستاویزات مانگی ہیں تاکہ R&A\u00a0Consultants آپ کے فنانشل اسٹیٹمنٹس تیار کر سکے۔",up:"اپ لوڈ کریں",more:"مزید اپ لوڈ کریں",sent:"موصول",u:"یہ فائلیں صرف R&A\u00a0Consultants دیکھ سکتا ہے اور صرف آپ کے فنانشل اسٹیٹمنٹس کے لیے استعمال ہوں گی۔ ختم کروانے کے لیے واٹس ایپ کریں: \u20660334 3832314\u2069",ask:"واٹس ایپ پر سوال پوچھیں",w:"انتظار کریں",bad:"لنک نہیں کھلا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں، یا اپنے بینکر سے نیا پیغام منگوائیں۔",r:"دوبارہ کوشش کریں",endh:"یہ درخواست مکمل ہو چکی ہے",end:"اس لنک سے اب مزید کچھ نہیں بھیجا جا سکتا۔ اگر کوئی دستاویز باقی ہے تو اپنے بینکر یا R&A\u00a0Consultants کو پیغام بھیجیں۔",send:"اعداد بھیجیں",done:"موصول ہو گئے، شکریہ۔",no:"نہیں بھیجا جا سکا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",other:"کوئی اور دستاویز"}};
+var T={en:{h:"Your business figures",s:"Use the last full year. Estimates are fine.",b:"Business name",y:"Year ended",f:["Total sales","Total purchases","Main expenses","Stock in hand","Money customers owe you","Money you owe suppliers"],go:"Send on WhatsApp",ra:"Send to R&A Consultants",e:"Enter the business name and at least one figure",e1:"Enter at least one figure",o:"\u0627\u0631\u062f\u0648",hint:"Rent, salaries, electricity and similar"},
+ ur:{h:"آپ کے کاروباری اعداد",s:"پچھلے پورے سال کے اعداد لکھیں۔ اندازہ بھی ٹھیک ہے۔",b:"کاروبار کا نام",y:"سال کا اختتام",f:["کل فروخت","کل خریداری","بڑے اخراجات","موجودہ اسٹاک","گاہکوں سے وصول ہونے والی رقم","سپلائرز کو دینے والی رقم"],go:"واٹس ایپ پر بھیجیں",ra:"R&A Consultants کو بھیجیں",e:"کاروبار کا نام اور کم از کم ایک رقم لکھیں",e1:"کم از کم ایک رقم لکھیں",o:"English",hint:"کرایہ، تنخواہیں، بجلی وغیرہ"}};
+var CT={en:{hi:"Assalamualaikum",need:function(n){return" needs "+(n===1?"1 document":n+" documents")+" to get your financial statements prepared."},none0:"Nothing more is needed from you. Thank you.",no:"I don\u2019t have this",told:" will be told",got:"Received: ",mix:function(n){return(n===1?"1 photo or file":n+" photos or files")+" received. We are sorting them."},
+  send:"Send photos",more:"Send another photo",all:"Send them all together. We will sort them.",kinds:"Photos, PDF, Excel or Word",chat:"You can also send them in the same WhatsApp chat.",wait:function(i,n){return"Sending "+i+" of "+n+"\u2026"},now:"Sending",stay:"Please keep this page open.",
+  ok:"Received, thank you",okn:function(n){return n===1?"1 file received":n+" files received"},okp:"If there is more to send, send it now, or later from the same link. If anything is missing, we will tell you.",
+  part:function(n,m){return n?n+" received, "+m+" not sent":m===1?"Not sent":m+" files not sent"},again:function(n){return n===1?"Send it again":"Send these "+n+" again"},back:"Back to the list",
+  fill:"Fill it in here",fign:"A photo of your own accounts is fine.",u:"Only R&A Consultants can open these files. They are used only for your financial statements. To have them deleted, WhatsApp 0334 3832314.",ask:"Ask a question on WhatsApp",w:"Please wait\u2026",bad:"This link did not open. Check your internet and try again, or ask your banker for a new message.",r:"Try again",endh:"This request is finished",end:"Nothing more can be sent from this link. If you still have a document to share, please message your banker or R&A Consultants.",figs:"Send the figures",net:"Not sent. Check your internet and try again.",err:FERR},
+ ur:{hi:"السلام علیکم",need:function(n){return" کو آپ کے فنانشل اسٹیٹمنٹس کی تیاری کے لیے "+(n===1?"1\u00a0دستاویز چاہیے۔":n+"\u00a0دستاویزات چاہئیں۔")},none0:"آپ سے اب کچھ اور درکار نہیں۔ شکریہ۔",no:"میرے پاس نہیں",told:" کو بتا دیا جائے گا",got:"موصول: ",mix:function(n){return(n===1?"1 تصویر یا فائل موصول ہو گئی":n+" تصویریں یا فائلیں موصول ہو گئیں")+"۔ ہم انہیں ترتیب دے رہے ہیں۔"},
+  send:"تصویریں بھیجیں",more:"ایک اور تصویر بھیجیں",all:"سب ایک ساتھ بھیج دیں، ترتیب ہم لگا لیں گے۔",kinds:"تصویریں، PDF، Excel یا Word",chat:"یا اسی واٹس ایپ چیٹ میں بھیج دیں۔",wait:function(i,n){return n+" میں سے "+i+" بھیجی جا رہی ہے"},now:"بھیجا جا رہا ہے",stay:"یہ صفحہ کھلا رکھیں۔",
+  ok:"مل گیا، شکریہ",okn:function(n){return n===1?"1 فائل موصول ہو گئی":n+" فائلیں موصول ہو گئیں"},okp:"کچھ اور بھیجنا ہو تو ابھی بھیج دیں، یا بعد میں اسی لنک سے۔ کچھ رہ گیا تو آپ کو بتا دیا جائے گا۔",
+  part:function(n,m){return n?n+" موصول ہو گئیں، "+m+" نہیں بھیجی جا سکیں":m===1?"فائل نہیں بھیجی جا سکی":m+" فائلیں نہیں بھیجی جا سکیں"},again:function(n){return n===1?"دوبارہ بھیجیں":"یہ "+n+" دوبارہ بھیجیں"},back:"فہرست پر واپس جائیں",
+  fill:"یہاں لکھیں",fign:"اپنے حساب کتاب کی تصویر بھی ٹھیک ہے۔",u:"یہ فائلیں صرف R&A\u00a0Consultants دیکھ سکتا ہے اور صرف آپ کے فنانشل اسٹیٹمنٹس کے لیے استعمال ہوں گی۔ ختم کروانے کے لیے واٹس ایپ کریں: \u20660334 3832314\u2069",ask:"واٹس ایپ پر سوال پوچھیں",w:"انتظار کریں",bad:"لنک نہیں کھلا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں، یا اپنے بینکر سے نیا پیغام منگوائیں۔",r:"دوبارہ کوشش کریں",endh:"یہ درخواست مکمل ہو چکی ہے",end:"اس لنک سے اب مزید کچھ نہیں بھیجا جا سکتا۔ اگر کوئی دستاویز باقی ہے تو اپنے بینکر یا R&A\u00a0Consultants کو پیغام بھیجیں۔",figs:"اعداد بھیجیں",net:"نہیں بھیجا جا سکا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
+  err:{photo:"یہ تصویر نہیں کھل سکی۔ اس کا اسکرین شاٹ لے کر بھیجیں، یا PDF بھیجیں۔",type:"PDF، تصویر، Excel یا Word فائل بھیجیں۔",macro:"اس Excel فائل میں میکرو ہیں۔ اسے PDF بنا کر بھیجیں۔",locked:"اس Excel فائل پر پاس ورڈ ہے۔ پاس ورڈ ہٹا کر بھیجیں، یا PDF بھیجیں۔",big:"یہ فائل 10 MB سے بڑی ہے۔ چھوٹی فائل بھیجیں۔",many:"40 فائلیں پہلے ہی آ چکی ہیں۔ باقی واٹس ایپ پر بھیج دیں۔",closed:"یہ درخواست مکمل ہو چکی ہے۔ اپنے بینکر کو پیغام بھیجیں۔",busy:"اس وقت بہت سی فائلیں آ رہی ہیں۔ چند منٹ بعد دوبارہ کوشش کریں۔"}}};
 var CV=null,CK="";
 function guest(){
- var q=new URLSearchParams(location.hash.slice(1)),c=(q.get("c")||"").split("."),id=(c[0]||q.get("figures")||"").replace(/[^A-Z0-9-]/g,"").slice(0,24),tk=c[1]||"",ur=G.lang==="ur",t=T[G.lang],ct=CT[G.lang];
- if(G.v.b===undefined)G.v.b=(q.get("b")||"").slice(0,60);
- if(CK!==location.hash){CK=location.hash;CV=tk?{s:"load"}:null;if(tk)ask()}
+ var q=new URLSearchParams(location.hash.slice(1)),c=(q.get("c")||"").split("."),id=(c[0]||q.get("figures")||"").replace(/[^A-Z0-9-]/g,"").slice(0,24),tk=(c[1]||"").replace(/[^\w-]/g,"");
+ if(tk&&q.has("b"))history.replaceState(null,"","#c="+id+"."+tk+(q.get("l")==="ur"?"&l=ur":"")); // older links carried the business name
+ if(CK!==location.hash){CK=location.hash;CV=tk?{s:"load"}:null;G={lang:q.get("l")==="ur"||!q.get("l")&&/^ur/i.test(navigator.language||"")?"ur":"en",v:{b:tk?"":(q.get("b")||"").slice(0,60)}};if(tk)ask()}
+ var ur=G.lang==="ur",t=T[G.lang],ct=CT[G.lang];
  if(ur&&!$("nq"))document.head.appendChild(el("style",{id:"nq",text:'@font-face{font-family:"Noto Nastaliq Urdu";font-weight:400 700;font-display:swap;src:url(urdu.woff2) format("woff2")}'}));
  function ask(){CV={s:"load"};post({action:"client",id:id,t:tk}).then(function(j){CV=j;CV.s="ok"},function(e){CV={s:e==="closed"?"closed":"bad"}}).then(function(){if(/^#(c|figures)=/.test(location.hash))guest()})}
  app.textContent="";hooks=[];stepBox=null;nav.hidden=true;document.title="R&A Consultants";
- var body=el("div",{class:ur?"ur":"",lang:G.lang});
- var hw=el("div",{class:ur?"ur":"",lang:G.lang});
- function head(h,p,tw){var b=app.querySelector(".scene");if(b)b.remove();app.firstChild.insertBefore(scene(tw),app.firstChild.firstChild);hw.textContent="";hw.appendChild(h);if(p)hw.appendChild(p)}
- app.appendChild(el("header",{class:"hero sub one guest"+(ur?" rt":"")},el("div",{class:"wrap"},el("div",{class:"r"},el("div",{class:"plate"},logo()),el("button",{type:"button",class:"txt lng",lang:ur?"en":"ur",text:t.o,onclick:function(){G.lang=ur?"en":"ur";guest()}})),hw)));
+ var body=el("div",{class:ur?"ur":"",lang:G.lang}),hw=el("div",{class:ur?"ur":"",lang:G.lang});
+ function head(h,p){hw.textContent="";hw.appendChild(h);if(p)hw.appendChild(p)}
+ app.appendChild(el("header",{class:"hero sub guest"},scene(),el("div",{class:"wrap"},el("div",{class:"r"},el("div",{class:"plate"},logo()),el("button",{type:"button",class:"txt lng",lang:ur?"en":"ur",text:t.o,onclick:function(){if(G.busy)return;G.lang=ur?"en":"ur";guest()}})),hw)));
  app.appendChild(el("main",{class:"fig"},body));skyNow();
  function add(){for(var i=0;i<arguments.length;i++)if(arguments[i])body.appendChild(arguments[i])}
+ function top(){window.scrollTo(0,0);var h=hw.querySelector("h1");if(h)h.focus({preventScroll:true})}
+ function H(x){return el("h1",{tabindex:"-1",text:x})}
+ var waq=el("a",{class:"txt qa",target:"_blank",rel:"noopener",href:wa(CONFIG.WHATSAPP,"Assalam o Alaikum.\nReference: "+id)},icon("chat"),ct.ask);
  if(CV&&CV.s==="load"){head(el("p",{class:"lead",role:"status",text:ct.w}));add(el("div",{class:"bones","aria-hidden":"true"},[1,2,3,4].map(function(){return el("i")})));return}
  if(CV&&CV.s==="bad"){head(el("p",{class:"lead",role:"alert",text:ct.bad}));add(el("button",{type:"button",class:"btn",text:ct.r,onclick:function(){ask();guest()}}));return}
- if(CV&&CV.s==="closed"){head(el("h1",{text:ct.endh}),el("p",{class:"lead",role:"alert",text:ct.end}),tower(6,6,1,"big"));add(el("a",{class:"btn wa",target:"_blank",rel:"noopener",href:wa(CONFIG.WHATSAPP,"")},icon("chat"),ct.ask));return}
- function isIn(d){return!!(CV.files||{})[d.id]||CV.received.toLowerCase().indexOf(d.en.toLowerCase()+" (")>-1}
- var who=CV&&[CV.banker,CV.bank,CV.branch].join(", "),num=CV?mobile(CV.phone):"";
- if(CV){
-  if(CV.business)G.v.b=CV.business;
-  var L=docs({v:{form:CV.form.indexOf("Other")===0?"Other":CV.form,fs:CV.fs,fsPrev:CV.fsPrev,existing:CV.existing}}).filter(function(d){return d.id!=="fig"});L.push({id:"other",en:ct.other,ur:ct.other,enh:"",urh:""});
-  var in0=L.filter(function(d){return d.id!=="other"&&isIn(d)}).length,tw=tower(L.length-1,G.n===undefined?in0:Math.min(G.n,in0),hash(id),"big");
-  head(el("h1",{},ct.h,el("bdi",{text:CV.business})),el("p",{class:"lead"},el("bdi",{text:who}),ct.by),tw);if(G.n!==undefined&&in0>G.n)requestAnimationFrame(function(){requestAnimationFrame(function(){lights(tw,in0);if(in0===L.length-1)lanterns(tw);else buzz(8)})});G.n=in0;
-  add(   el("ul",{class:"docs up"},L.map(function(d){var n=(CV.files||{})[d.id],got=isIn(d),note=el("span",{class:"fn"+(got?" fine":""),role:"status",text:got?ct.sent+(n?" ("+n+")":""):""}),inp=el("input",{type:"file",multiple:true,accept:ACC,tabindex:"-1","aria-hidden":"true",class:"fi"}),b=el("button",{type:"button",class:"btn slim"+(got?" sec":""),"aria-label":(got?ct.more:ct.up)+": "+(ur?d.ur:d.en),onclick:function(){inp.click()}},got?ct.more:ct.up);
-    inp.onchange=async function(){if(!inp.files.length)return;b.disabled=true;var bad=0,f=await sendFiles({id:id,t:tk},d.id,inp.files,function(t,e){bad=e||bad;note.className="fn"+(e?" now":"");note.textContent=t});b.disabled=false;inp.value="";if(f){CV.files=f;if(!bad)guest()}};
-    return el("li",{class:"ur0"},el("span",{},el("b",{text:ur?d.ur:d.en}),(ur?d.urh:d.enh)&&el("small",{text:ur?d.urh:d.enh}),note),b,inp)})),
-   el("h2",{style:"margin-top:34px;font-size:23px",text:t.h}),el("p",{class:"lead",text:t.s}))}
- var g=el("div",{class:"grid"}),nm=el("input",{class:"in nm",id:"gb",maxlength:120,autocomplete:"organization"});nm.value=G.v.b||"";nm.oninput=function(){G.v.b=nm.value;er.hidden=true};
- g.appendChild(el("div",{class:"f"},el("label",{class:"l",for:"gb",text:t.b}),nm));
- var ys=["June "+FY,"June "+(FY-1),"December "+(Y-1),"December "+(Y-2)],sel=el("select",{class:"in",id:"gy"},ys.map(function(y){return el("option",{text:y,value:y})}));sel.value=G.v.y||(G.v.y=ys[0]);sel.onchange=function(){G.v.y=sel.value};
- g.appendChild(el("div",{class:"f"},el("label",{class:"l",for:"gy",text:t.y}),sel));
- t.f.forEach(function(l,i){var k="g"+i,inp=el("input",{class:"in",id:k,inputmode:"numeric",maxlength:17,autocomplete:"off"}),w=el("b");
-  function wd(){w.textContent=G.v[i]>=1e5?"PKR "+words(G.v[i]):""}
-  inp.value=G.v[i]?commas(G.v[i]):"";inp.oninput=function(){var d=digits(inp.value).slice(0,13);inp.value=d?commas(+d):"";G.v[i]=d?+d:"";wd();er.hidden=true};wd();
-  g.appendChild(el("div",{class:"f"},el("label",{class:"l",for:k},l,i===2&&el("span",{class:"opt",text:" ("+t.hint+")"})),el("div",{class:"aff pkr"},el("span",{class:"u",text:"PKR"}),inp),el("div",{class:"under"},w)))});
- var er=el("p",{class:"err",role:"alert",hidden:true,text:t.e});
- function msg(){return"*"+(G.v.b||"").trim()+"*\n"+T.en.y+": "+G.v.y+(id?"\nReference: "+id:"")+"\n\n"+T.en.f.map(function(l,i){return l+": "+(G.v[i]===undefined||G.v[i]===""?"not given":pkr(G.v[i]))}).join("\n")}
- function a(n,cls,l){return el("a",{class:"btn "+cls,target:"_blank",rel:"noopener",href:"https://wa.me/",onclick:function(e){if(!(G.v.b||"").trim()||![0,1,2,3,4,5].some(function(i){return G.v[i]>0})){e.preventDefault();er.hidden=false;return}this.href=wa(n,msg())}},icon("chat"),l)}
- if(!CV){head(el("h1",{text:t.h}),el("p",{class:"lead",text:t.s}));add(g,er,el("div",{class:"stack"},a("","",t.go),a(CONFIG.WHATSAPP,"sec",t.ra)));return}
- var ok=el("p",{class:"fine",role:"status",style:"margin-top:10px",text:CV.fig?ct.done:""});
- add(g,er,ok,el("div",{class:"stack"},el("button",{type:"button",class:"btn",text:ct.send,onclick:function(){var b=this;ok.textContent="";
-   if(!(G.v.b||"").trim()||![0,1,2,3,4,5].some(function(i){return G.v[i]>0})){er.textContent=t.e;er.hidden=false;return}er.hidden=true;b.disabled=true;b.textContent=ct.w;b.appendChild(el("i",{class:"spin"}));
-   post({action:"figures",id:id,t:tk,business:G.v.b,year:G.v.y,values:[0,1,2,3,4,5].map(function(i){return G.v[i]||""})}).then(function(){CV.fig=1;ok.textContent=ct.done},function(){er.textContent=ct.no;er.hidden=false}).then(function(){b.disabled=false;b.textContent=ct.send})}}),
-   el("a",{class:"btn sec",target:"_blank",rel:"noopener",href:wa(num||CONFIG.WHATSAPP,""),text:ct.ask})),el("p",{class:"small",style:"margin-top:22px",text:ct.u}))}
+ if(CV&&CV.s==="closed"){head(H(ct.endh),el("p",{class:"lead",role:"alert",text:ct.end}));add(el("a",{class:"btn wa",target:"_blank",rel:"noopener",href:wa(CONFIG.WHATSAPP,"")},icon("chat"),ct.ask));return}
+ if(!CV){head(H(t.h),el("p",{class:"lead",text:t.s}));figures();return}
+ CV.none=CV.none||{};CV.files=CV.files||{};
+ function isIn(d){return!!CV.files[d.id]||d.id==="fig"&&CV.figures||(CV.received||"").toLowerCase().indexOf(d.en.toLowerCase()+" (")>-1}
+ var L=docs({v:{form:CV.form.indexOf("Other")===0?"Other":CV.form,fs:CV.fs,fsPrev:CV.fsPrev,existing:CV.existing}}),open=L.filter(function(d){return!isIn(d)}),got=L.filter(isIn),want=open.filter(function(d){return!CV.none[d.id]}),name=CV.banker;
+ function pick(label,cls){var i=el("input",{type:"file",multiple:true,accept:ACC,tabindex:"-1","aria-hidden":"true",class:"fi"});
+  i.onchange=function(){if(i.files.length)go2([].slice.call(i.files),want.length===1&&!CV.files.mix?want[0].id:"mix",0)};
+  return[el("button",{type:"button",class:"btn big "+(cls||""),onclick:function(){i.click()}},icon("cam"),label),i]}
+ async function go2(list,doc,had){
+  if(G.busy)return;G.busy=1;body.textContent="";var st=el("b",{role:"status"}),b=el("i");head(H(ct.now),el("p",{class:"lead",text:ct.stay}));
+  body.appendChild(el("div",{class:"load"},st,el("div",{class:"pr","aria-hidden":"true"},el("div",{},b))));top();
+  var r=await sendAll({id:id,t:tk},doc,list,function(i,n){st.textContent=ct.wait(i,n);b.style.transform="scaleX("+(i-.5)/n+")"});
+  G.busy=0;G.doc=doc;G.n=had+r.n;G.left=r.left;G.view="sent";if(r.files)CV.files=r.files;guest();document.querySelector(".guest h1").focus({preventScroll:true});window.scrollTo(0,0);if(r.n)buzz(12)}
+ if(G.view==="sent"){
+  var bad=G.left,re=bad.filter(function(x){return x.why==="net"||x.why==="busy"});
+  if(bad.length){head(H(ct.part(G.n,bad.length)));
+   add(el("div",{role:"alert"},el("ul",{class:"fail"},bad.map(function(x){return el("li",{},el("bdi",{text:x.f.name}),el("span",{text:x.why==="net"?ct.net:ct.err[x.why]}))}))));
+   if(re.length)add(el("button",{type:"button",class:"btn big",text:ct.again(re.length),onclick:function(){go2(re.map(function(x){return x.f}),G.doc,G.n)}}));
+  }else{head(H(ct.ok),el("p",{class:"lead",text:ct.okn(G.n)}));add(el("p",{class:"say",text:ct.okp}))}
+  var p0=pick(ct.more,"sec");add(el("div",{class:"stack"},p0,el("button",{type:"button",class:"txt",text:ct.back,onclick:function(){G.view="";guest();top()}})),waq);return}
+ head(H(ct.hi),want.length?el("p",{class:"lead"},el("bdi",{text:name}),ct.need(want.length)):el("p",{class:"lead",text:ct.none0}));
+ if(CV.files.mix)add(el("p",{class:"have"},icon("ok"),el("span",{text:ct.mix(CV.files.mix)})));
+ if(got.length)add(el("p",{class:"have"},icon("ok"),el("span",{},ct.got+got.map(function(d){return ur?d.ur:d.en}).join(ur?"، ":", "))));
+ if(open.length)add(el("ul",{class:"need"},open.map(function(d){var off=!!CV.none[d.id],nm=ur?d.ur:d.en,fig=d.id==="fig";
+  var b=el("button",{type:"button",class:"non","aria-pressed":String(off),"aria-label":ct.no+": "+nm,onclick:function(){var was=off;b.disabled=true;
+    function put(on){if(on)CV.none[d.id]=1;else delete CV.none[d.id]}put(!was);
+    post({action:"none",id:id,t:tk,doc:d.id,on:!was}).catch(function(){put(was);G.oops=d.id}).then(function(){if(G.busy||G.view)return;var y=window.scrollY;guest();window.scrollTo(0,y);var z=document.querySelector('[data-d="'+d.id+'"] .non');if(z)z.focus({preventScroll:true});G.oops=""})}},off&&icon("ok"),ct.no);
+  return el("li",{"data-d":d.id,class:off?"off":""},el("span",{},el("b",{text:nm}),off?el("small",{},el("bdi",{text:name}),ct.told):el("small",{text:fig?ct.fign:ur?d.urh:d.enh}),G.oops===d.id&&el("small",{class:"now",role:"alert",text:ct.net}),
+   fig&&!off&&el("button",{type:"button",class:"txt",text:ct.fill,onclick:function(){G.view="fig";guest();top()}})),b)})));
+ if(G.view==="fig"){body.textContent="";head(H(t.h),el("p",{class:"lead",text:t.s}));figures();add(el("button",{type:"button",class:"txt",style:"margin-top:10px",text:ct.back,onclick:function(){G.view="";guest();top()}}));return}
+ var pk=pick(want.length?ct.send:ct.more,want.length?"":"sec");
+ add(el("div",{class:"send"},pk,want.length>0&&el("p",{text:ct.all})),el("p",{class:"small mid",text:ct.chat}),el("p",{class:"small mid",text:ct.kinds}),waq,el("p",{class:"small",text:ct.u}));
+ function figures(){
+  var g=el("div",{class:"grid"}),er=el("p",{class:"err",role:"alert",hidden:true,text:CV?t.e1:t.e});
+  if(!CV){var nm=el("input",{class:"in nm",id:"gb",maxlength:120,autocomplete:"organization"});nm.value=G.v.b||"";nm.oninput=function(){G.v.b=nm.value;er.hidden=true};g.appendChild(el("div",{class:"f"},el("label",{class:"l",for:"gb",text:t.b}),nm))}
+  var ys=["June "+FY,"June "+(FY-1),"December "+(Y-1),"December "+(Y-2)],sel=el("select",{class:"in",id:"gy"},ys.map(function(y){return el("option",{text:y,value:y})}));sel.value=G.v.y||(G.v.y=ys[0]);sel.onchange=function(){G.v.y=sel.value};
+  g.appendChild(el("div",{class:"f"},el("label",{class:"l",for:"gy",text:t.y}),sel));
+  t.f.forEach(function(l,i){var k="g"+i,inp=el("input",{class:"in",id:k,inputmode:"numeric",maxlength:17,autocomplete:"off"}),w=el("b");
+   function wd(){w.textContent=G.v[i]>=1e5?"PKR "+words(G.v[i]):""}
+   inp.value=G.v[i]?commas(G.v[i]):"";inp.oninput=function(){var d=digits(inp.value).slice(0,13);inp.value=d?commas(+d):"";G.v[i]=d?+d:"";wd();er.hidden=true};wd();
+   g.appendChild(el("div",{class:"f"},el("label",{class:"l",for:k},l,i===2&&el("span",{class:"opt",text:" ("+t.hint+")"})),el("div",{class:"aff pkr"},el("span",{class:"u",text:"PKR"}),inp),el("div",{class:"under"},w)))});
+  function any(){return[0,1,2,3,4,5].some(function(i){return G.v[i]>0})}
+  if(!CV){
+   var msg=function(){return"*"+(G.v.b||"").trim()+"*\n"+T.en.y+": "+G.v.y+(id?"\nReference: "+id:"")+"\n\n"+T.en.f.map(function(l,i){return l+": "+(G.v[i]===undefined||G.v[i]===""?"not given":pkr(G.v[i]))}).join("\n")};
+   var a=function(n,cls,l){return el("a",{class:"btn "+cls,target:"_blank",rel:"noopener",href:"https://wa.me/",onclick:function(e){if(!(G.v.b||"").trim()||!any()){e.preventDefault();er.hidden=false;return}this.href=wa(n,msg())}},icon("chat"),l)};
+   add(g,er,el("div",{class:"stack"},a("","",t.go),a(CONFIG.WHATSAPP,"sec",t.ra)));return}
+  add(g,er,el("div",{class:"stack"},el("button",{type:"button",class:"btn big",text:ct.figs,onclick:function(){var b=this;
+   if(!any()){er.textContent=t.e1;er.hidden=false;return}er.hidden=true;b.disabled=true;b.textContent=ct.w;b.appendChild(el("i",{class:"spin"}));
+   post({action:"figures",id:id,t:tk,year:G.v.y,values:[0,1,2,3,4,5].map(function(i){return G.v[i]||""})}).then(function(){CV.figures=true;G.view="";guest();top()},function(){er.textContent=ct.net;er.hidden=false;b.disabled=false;b.textContent=ct.figs})}})))}}
 
 /* ---------- which screen ---------- */
 var started=false;
-var SCREENS={add:function(p){addScreen(+p[1])},edit:function(p){addScreen(+p[2],p[1])},client:function(p){client(p[1])},share:sharePage,help:help,signin:signin,join:join,reset:reset,account:account};
+var SCREENS={add:function(p){addScreen(+p[1])},edit:function(p){addScreen(+p[2],p[1],"edit")},more:function(p){addScreen(+p[2],p[1],"more")},client:function(p){client(p[1])},share:sharePage,help:help,signin:signin,join:join,reset:reset,account:account};
 function route(){
  var h=location.hash;if(/^#(c|figures)=/.test(h)){guest();return}
  var p=h.replace(/^#\/?/,"").split("/");app.textContent="";hooks=[];stepBox=null;navOn="";skyNow();document.documentElement.classList.remove("back");document.querySelectorAll("dialog").forEach(function(d){d.remove()});
- if(p[0]!=="add"&&p[0]!=="edit"&&p[0]!=="account")S=null;
- if(p[0]!=="edit"&&A.ed){A.ed=null;keep()}
+ if(p[0]!=="add"&&p[0]!=="edit"&&p[0]!=="more"&&p[0]!=="account")S=null;
+ if(p[0]!=="edit"&&p[0]!=="more"&&A.ed){A.ed=null;keep()}
  if(p[0]!=="join"&&p[0]!=="signin"&&p[0]!=="reset"&&after&&p[0]!=="add")after="";
  if(!CONFIG.FIREBASE&&/^(join|signin|reset|account)$/.test(p[0]))p=[""];
  if(A.uid&&/^(join|signin)$/.test(p[0]))p=[""];
