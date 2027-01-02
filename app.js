@@ -1,5 +1,5 @@
 (function(){"use strict";
-var BUILD="261229162258";
+var BUILD="270102093835";
 var $=function(i){return document.getElementById(i)}, app=$("app"), nav=$("nav"), DAY=864e5, KEEP=60, SITE=/^https?:/.test(location.protocol)?location.href.split("#")[0].split("?")[0]:"https://mhaak1987.github.io/ra-consultants/";
 function has(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
 
@@ -34,7 +34,7 @@ var FORMS=[
   ["Other","Business registration proof","کاروبار کی رجسٹریشن کا ثبوت",["Registration document"],[]]]]];
 var FORM={};FORMS.forEach(function(g){g[1].forEach(function(f){FORM[f[0]]=f})});
 FORM["Partnership"]=FORM["Partnership (not registered)"];FORM["LLP"]=FORM["Limited liability partnership (LLP)"];FORM["Single member company"]=FORM["Single member company (SMC)"]; // names used by the first version
-var Y=new Date().getFullYear();
+var Y=new Date().getFullYear(),FY=new Date().getMonth()>5?Y:Y-1; // FY: the latest June year-end that has passed
 
 /* ---------- questions ---------- */
 var BANKER=[
@@ -71,7 +71,7 @@ var STEPS=[
   {k:"security",l:"Security",h:"Choose all that apply",t:"checks",boxed:1,solo:"Not decided",o:function(){return SECURITY},e:"Choose at least one"},
   {k:"securityOther",r:"Security, detail",l:"What is the other security?",t:"text",oth:1,e:"Enter the security",show:function(){return(v("security")||[]).indexOf("Other")>-1}},
   {k:"fs",l:"Financial statements available",t:"select",o:["None yet","Management accounts","Audited accounts"],half:1,e:"Choose what is available"},
-  {k:"fsYear",l:"Latest year available",t:"select",o:[String(Y),String(Y-1),String(Y-2),"Older"],half:1,e:"Choose the year",show:function(){return v("fs")&&v("fs")!=="None yet"}},
+  {k:"fsYear",l:"Latest year available",t:"select",o:[String(FY),String(FY-1),String(FY-2),"Older"],half:1,e:"Choose the year",show:function(){return v("fs")&&v("fs")!=="None yet"}},
   {k:"fsPrev",r:"Previous years available",l:"Previous years’ statements available",t:"select",o:["None","1 previous year","2 previous years","3 or more"],half:1,e:"Choose what is available",show:function(){return v("fs")&&v("fs")!=="None yet"}},
   {k:"existing",r:"Existing financing",l:"Does the business have existing financing?",t:"yn",e:"Choose Yes or No"}]},
  {name:"Finish",f:[]}];
@@ -106,7 +106,7 @@ function short(s){var d=when(s);return d.getDate()+" "+MN[d.getMonth()]}
 function days(s){return Math.round((when(s)-when(iso(new Date())))/DAY)}
 function week(){var d=new Date();d.setDate(d.getDate()+7);if(!d.getDay())d.setDate(d.getDate()+1);return iso(d)}
 function count(n,w){return n+" "+w+(n===1?"":"s")}
-function toast(t){var o=$("toast");if(o)o.remove();o=el("div",{id:"toast",role:"status",text:t});document.body.appendChild(o);setTimeout(function(){o.remove()},3200)}
+function toast(t){var o=$("toast");if(o)o.remove();o=el("div",{id:"toast",role:"status"},icon("ok"),el("span",{text:t}));document.body.appendChild(o);setTimeout(function(){o.remove()},3200)}
 function go(h){if(location.hash===h)route();else location.hash=h}
 
 /* ---------- what is kept on this device ---------- */
@@ -170,18 +170,27 @@ function payload(c){
  o.pending=w.map(function(d){return d.en}).join(", ");
  o.received=L.filter(function(d){return c.tick[d.id]}).map(function(d){return d.en+" ("+short(c.tick[d.id])+")"}).join(", ");
  o.reminded=c.remind||c.sent||"";return o}
+/* ---------- faults: told to R&A Consultants, with no client details ---------- */
+var told=0;
+function plain(x){return String(x==null?"":x).replace(/(["'`\u201c\u2018]).*?["'`\u201d\u2019]/g,"\u2026").replace(/\S+@\S+/g,"@").replace(/\d{5,}/g,"#").replace(/\s+/g," ").slice(0,160)}
+function phone(){var u=navigator.userAgent;return[(u.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/)||["other"])[0],(u.match(/(?:Chrome|Firefox|Version)\/\d+/)||[""])[0]].join(" ").trim()}
+function fault(e,at){
+ var m=(String(e&&e.stack||"").match(/(app|auth|config)\.js[^:\s]*:(\d+:\d+)/)||[]);at=m[2]?m[1]+".js:"+m[2]:at;if(!at||told>2||!CONFIG.SCRIPT_URL)return;told++;
+ try{fetch(CONFIG.SCRIPT_URL,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"oops",what:plain((e&&e.name?e.name+": ":"")+(e&&e.message||e)),at:at,screen:/^#(c|figures)=/.test(location.hash)?"clientlink":(location.hash.match(/^#\/([a-z]+)/)||[])[1]||"home",phone:phone(),build:BUILD})}).catch(function(){})}catch(x){}}
+window.addEventListener("error",function(e){var f=(e.filename||"").match(/\/(app|auth|config)\.js/);fault(e.error||{message:e.message},f&&f[1]+".js:"+e.lineno+":"+e.colno)});
+window.addEventListener("unhandledrejection",function(e){fault(e.reason)});
 async function post(o,ms){
  if(!CONFIG.SCRIPT_URL)throw"off";
  if(A.uid&&auth&&o.action==="save")try{o.token=await auth.token()}catch(e){}
  var ab=new AbortController(),t=setTimeout(function(){ab.abort()},ms||25000);
  return fetch(CONFIG.SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),signal:ab.signal,redirect:"follow"})
  .then(function(r){return r.json()}).then(function(j){clearTimeout(t);if(!j||j.ok!==true)throw j&&j.error||"no";return j},function(e){clearTimeout(t);throw e})}
-function saved(c){var x=JSON.parse(JSON.stringify(c));delete x.c;delete x.s;x.s=c.s;return x}
+function saved(c){var x=JSON.parse(JSON.stringify(c));delete x.c;delete x.s;delete x.told;x.s=c.s;return x}
 async function flush(){
  if(busy){again=1;return}busy=true;again=0;clearTimeout(timer);var me=A,bad=0,down=0;paint();
  for(var i of Object.keys(me.list)){var c=me.list[i],at;if(!c)continue;
   if(!c.s&&down){bad=1;c.fail=1}
-  if(!c.s&&!down){at=c.at;try{await post(payload(c));if(c.at===at){c.s=1;c.fail=0}}catch(e){bad=1;c.fail=1;if(typeof e!=="string")down=1}
+  if(!c.s&&!down){at=c.at;try{await post(payload(c));if(c.at===at){c.s=1;c.fail=0}}catch(e){bad=1;c.fail=1;if(typeof e!=="string")down=1;else if(!/^(busy|server|off|no)$/.test(e)&&c.told!==e){c.told=e;fault("Not saved: "+e,"app.js:0:0")}}
    if(c.s&&c.c&&me.uid){c.c=0}if(A===me)keep();paint()}
   if(me.uid&&!c.c&&auth&&A===me){at=c.at;try{await auth.putClient(c.id,saved(c),c.at);if(c.at===at)c.c=1}catch(e){bad=1}if(A===me)keep()}}
  if(me.uid&&auth&&A===me){
@@ -210,7 +219,7 @@ async function ready(f){ // photos are made smaller, other files go as they are
   var k=Math.min(1,2200/Math.max(m.width,m.height)),v=document.createElement("canvas");v.width=Math.round(m.width*k);v.height=Math.round(m.height*k);var x=v.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,v.width,v.height);x.drawImage(m,0,0,v.width,v.height);
   return b64(await new Promise(function(o){v.toBlob(o,"image/jpeg",.85)}))}
  if(!/\.(pdf|xlsx?|docx)$/i.test(f.name))throw"type";if(f.size>MAXF)throw"big";if(!f.size)throw"type";return b64(f)}
-var FERR={photo:"This photo could not be read. Take a screenshot of it, or send a PDF.",type:"Send a PDF, photo, Excel or Word file.",big:"This file is over 10 MB. Send a smaller one.",many:"This client already has 40 files. Send the rest on WhatsApp.",busy:"Too many files right now. Try again in a few minutes."};
+var FERR={photo:"This photo could not be read. Take a screenshot of it, or send a PDF.",type:"Send a PDF, photo, Excel or Word file.",macro:"This Excel file has macros in it. Save it as a normal Excel file or a PDF, then send that.",locked:"This Excel file has a password. Save it without the password, or send a PDF.",big:"This file is over 10 MB. Send a smaller one.",many:"This client already has 40 files. Send the rest on WhatsApp.",closed:"This request is finished, so nothing more can be sent here. Please message your banker.",busy:"Too many files right now. Try again in a few minutes."};
 async function sendFiles(auth,doc,files,tell){
  var L=[].slice.call(files),last=null;for(var i=0;i<L.length;i++){tell("Sending "+(L.length>1?i+1+" of "+L.length:"")+"\u2026");
   try{last=(await post(Object.assign({action:"file"},auth,{doc:doc,name:L[i].name,data:await ready(L[i])}),18e4)).files}catch(e){tell(L[i].name+": "+(FERR[e]||"Not sent. Check your internet and try again."),true);return last}}
@@ -239,7 +248,7 @@ function finished(c){return c.status==="Closed"||c.status==="Completed"}
 function usWa(){var m=A.me;return wa(CONFIG.WHATSAPP,"Assalam o Alaikum"+(m.bankerName?", this is "+m.bankerName.trim()+", "+m.bank.trim()+", "+m.branch.trim()+".":"."))}
 function dialog(h,p,body,acts){
  var d=el("dialog",{"aria-labelledby":"dh"},el("h2",{id:"dh",text:h}),p&&el("p",{text:p}),body,el("div",{class:"stack"},acts.map(function(a){return el("button",{type:"button",class:"btn "+(a[2]||""),text:a[0],onclick:function(){if(a[1]&&a[1]()===false)return;d.close()}})})));
- d.onclose=function(){d.remove()};document.body.appendChild(d);d.showModal();return d}
+ d.onclose=function(){d.remove()};document.body.appendChild(d);d.showModal();recede(d);return d}
 var SHARE="I use this to list and follow up client documents for financial statements. It writes the WhatsApp reminders for you:\n"+SITE;
 
 /* ---------- send a client to R&A Consultants ---------- */
@@ -251,6 +260,55 @@ async function refer(c){
   if(!c.s)throw 0;await post({action:"refer",id:c.id,key:c.key,bankerPhone:c.v.bankerPhone,business:c.v.business});c.ref="yes"}catch(e){c.ref="fail"}
  delete refering[c.id];c.at=Date.now();c.c=0;keep();later(300);paint("status")}
 Object.keys(A.list).forEach(function(i){if(A.list[i].ref==="wait")A.list[i].ref="fail"});
+/* ---------- the skyline: each client is a building, each document a floor, and a floor lights up when its document is received ---------- */
+var still=matchMedia("(prefers-reduced-motion: reduce)");
+function skyNow(){var h=new Date().getHours(),s=h<5||h>=19?"night":h<7?"dawn":h<17?"day":"dusk";document.documentElement.setAttribute("data-sky",s);
+ var m=document.querySelector('meta[name="theme-color"]'),c=getComputedStyle(document.documentElement).getPropertyValue("--s1").trim();if(m&&c)m.content=c}
+function roofs(seed,top,lo,hi){var x=0,d="M0 120",s=seed;function r(){s=(s*16807)%2147483647;return s/2147483647}while(x<1680){var w=16+r()*28,h=lo+r()*(hi-lo);d+="V"+(120-h).toFixed(0);if(r()>.72)d+="h"+(w/2-1).toFixed(0)+"v-12h2v12";d+="H"+(x+=w).toFixed(0)}return d+"V120Z"}
+var FAR=roofs(77,0,34,92),NEAR=roofs(4021,0,12,48),STARS=(function(){var s=911,o="";function r(){s=(s*16807)%2147483647;return s/2147483647}for(var i=0;i<46;i++)o+='<circle cx="'+(r()*1680).toFixed(0)+'" cy="'+(r()*150).toFixed(0)+'" r="'+(.6+r()).toFixed(1)+'" opacity="'+(.35+r()*.5).toFixed(2)+'"/>';return o})();
+function scene(towers,cls){var d=el("div",{class:"scene "+(cls||""),"aria-hidden":"true"});
+ d.innerHTML='<i class="sun"></i><svg class="stars" viewBox="0 0 1680 170">'+STARS+'</svg><svg class="far" viewBox="0 0 1680 120"><path d="'+FAR+'"/></svg><svg class="near" viewBox="0 0 1680 120"><path d="'+NEAR+'"/></svg>';
+ if(towers)d.appendChild(el("div",{class:"city"},towers));return d}
+function hash(t){var h=7,i;for(i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%9973;return h}
+function tower(n,got,seed,cls){var H=26+n*17+5,t=document.createElement("div"),R=["M14 27V17H34V27ZM38 27V6h2.4V27Z","M4 27V21C26 20 46 14 56 4V27Z","M10 27V16H28V9H48V27Z"][seed%3],o="",i,k;
+ for(i=0;i<n;i++){var y=26+(n-1-i)*17+5,a="",b="";for(k=0;k<3;k++){var q='<rect x="'+(10+k*15)+'" y="'+y+'" width="10" height="10" rx="1.5"/>';a+=q;b+=q}o+='<g class="fl"><g class="dk">'+a+'</g><g class="lt">'+b+"</g></g>"}
+ t.innerHTML='<svg class="tw c'+seed%4+" "+(cls||"")+'" viewBox="0 0 60 '+H+'" width="60" height="'+H+'" aria-hidden="true"><path class="bd" d="'+R+"M4 26H56V"+H+'H4Z"/><path class="sh" d="M40 26H56V'+H+'H40Z"/><circle class="bc" cx="'+[39,55,38][seed%3]+'" cy="'+[5,5,8][seed%3]+'" r="3.2"/>'+o+"</svg>";
+ var s=t.firstChild;lights(s,got);return s}
+function lights(s,got){var f=s.querySelectorAll(".fl");[].forEach.call(f,function(g,i){g.setAttribute("class","fl"+(i<got?" on":""))});s.classList.toggle("full",got>=f.length)}
+function towerOf(c,cls){var n=docs(c).length;return tower(n,n-pending(c).length,hash(c.id),cls)}
+/* Small gold lights rise once from the roof when the last document is in. */
+function lanterns(s){buzz([12,60,12,60,24]);if(still.matches||!s)return;var h=s.closest(".scene");if(!h)return;var a=s.getBoundingClientRect(),b=h.getBoundingClientRect(),i;
+ for(i=0;i<14;i++){var l=el("i",{class:"lan",style:"left:"+(a.left-b.left+a.width*((i*37%100)/100))+"px;top:"+(a.top-b.top+10+i%4*16)+"px;--x:"+((i%2?1:-1)*(8+i*23%46))+"px;--d:"+i*70+"ms"});h.appendChild(l);setTimeout(function(q){q.remove()},2900,l)}}
+function buzz(p){try{if(navigator.vibrate&&!still.matches)navigator.vibrate(p)}catch(e){}}
+/* Rolls only the digits that changed. */
+function roll(n,t){t=String(t);var old=n._t;if(old===t)return;n._t=t;n.textContent="";t.split("").forEach(function(ch,i){var o=old===undefined?ch:old[i+old.length-t.length];n.appendChild(el("span",{class:"dg"+(o===ch?"":" nw"),"data-o":o&&o!==ch?o:null,text:ch}))})}
+/* The blue top of a screen: sky, title and what stands in front of it. */
+function crown(title,lead,towers,wide){return el("header",{class:"hero sub"},scene(towers),el("div",{class:"wrap",style:wide?"max-width:1080px":null},typeof title==="string"?el("h1",{tabindex:"-1","data-focus":true,text:title}):title,lead&&(typeof lead==="string"?el("p",{class:"lead",text:lead}):lead)))}
+
+/* ---------- moving between screens ---------- */
+var hot="",homeY=0,last0="";
+function mark(s){document.querySelectorAll(".tw.hot").forEach(function(x){x.classList.remove("hot")});if(s)s.classList.add("hot")}
+function place(h){return/^#\/client/.test(h)?.5:/^#\/(add|edit)\//.test(h)?1+(+(h.match(/\d+$/)||[1])[0])/10:/^#\/share/.test(h)?2:/^#\/help/.test(h)?3:/^#\/(signin|join|reset|account)/.test(h)?4:0}
+function travel(){var h=location.hash,a=place(last0),b=place(h),was=last0;last0=h;
+ var back=b===0&&/^#\/client/.test(was);
+ function go1(){route();if(back)window.scrollTo(0,homeY)}
+ if(!document.startViewTransition||still.matches||document.hidden||/^#(c|figures)=/.test(h)){go1();return}
+ document.documentElement.setAttribute("data-go",b<a?"b":"f");
+ var t=document.startViewTransition(go1);["ready","finished","updateCallbackDone"].forEach(function(k){if(t[k])t[k].catch(function(e){if(k==="updateCallbackDone")throw e})})}
+/* While a sheet is open the screen behind it steps back. */
+function recede(d){document.querySelectorAll("dialog.out").forEach(function(x){x.remove()});var r=document.documentElement,y=window.scrollY+innerHeight/2;app.style.transformOrigin="50% "+y+"px";r.style.setProperty("--ct",window.scrollY+"px");r.style.setProperty("--cb",Math.max(0,app.offsetHeight-window.scrollY-innerHeight)+"px");r.classList.add("back");
+ d.addEventListener("close",function(){if(!document.querySelector("dialog[open]:not(.out)"))r.classList.remove("back")})}
+function shut(d){ // the page is free at once; what slides away is only the picture of the sheet
+ if(!d.open||d._out)return;var m=new DOMMatrix(getComputedStyle(d).transform).m42;if(still.matches||!d.animate){d.close();return}
+ d._out=1;d.close();d.setAttribute("open","");d.inert=true;d.classList.add("out");document.documentElement.classList.remove("back");
+ d.animate([{transform:"translateY("+m+"px)"},{transform:"translateY(105%)"}],{duration:210,easing:"cubic-bezier(.4,0,1,1)"}).onfinish=function(){d.remove()}}
+/* Drag the top of a sheet down to close it. */
+function dragShut(d,hd){var y0=null,t0=0,dy=0;
+ hd.addEventListener("pointerdown",function(e){if(e.target.closest("button")||matchMedia("(min-width:861px)").matches)return;y0=e.clientY;t0=Date.now();dy=0;hd.setPointerCapture(e.pointerId);d.style.transition="none";d.style.animation="none"});
+ hd.addEventListener("pointermove",function(e){if(y0===null)return;dy=e.clientY-y0;d.style.transform="translateY("+(dy>0?dy:dy/6)+"px)"});
+ function end(){if(y0===null)return;y0=null;if(dy>130||dy>30&&dy/(Date.now()-t0)>.6){shut(d);return}d.style.transition="transform .32s var(--spring)";d.style.transform=""}
+ hd.addEventListener("pointerup",end);hd.addEventListener("pointercancel",end)}
+
 /* ---------- question fields ---------- */
 var S,uid=0,stepBox;                          // S is the client being entered
 function v(k){return S.v[k]}
@@ -303,16 +361,16 @@ function combo(f,base,set){ // a full-height list, so every choice can be seen a
  function lab(){var x=v(f.k);t.textContent=x||"Choose";b.classList.toggle("none0",!x);b.setAttribute("aria-label",f.l+": "+(x||"choose"))}lab();
  b.onclick=function(){picker(f.l,f.o,v(f.k),f.last,function(x){set(x);lab();b.focus()})};return b}
 function picker(title,list,now,last,done){
- var q=el("input",{class:"in",type:"search",placeholder:"Search"+(last?"":" or type another"),"aria-label":"Search",autocomplete:"off",maxlength:60}),ul=el("ul",{"aria-label":title}),ft=el("div",{class:"pf"});
- var d=el("dialog",{class:"picker","aria-label":title},el("header",{},el("h2",{text:title}),el("button",{type:"button",class:"x","aria-label":"Close",onclick:function(){d.close()}},icon("x"))),q,ul,ft);
- function pick(o){d.close();done(o)}
+ var hd,q=el("input",{class:"in",type:"search",placeholder:"Search"+(last?"":" or type another"),"aria-label":"Search",autocomplete:"off",maxlength:60}),ul=el("ul",{"aria-label":title}),ft=el("div",{class:"pf"});
+ var d=el("dialog",{class:"picker","aria-label":title},hd=el("header",{},el("h2",{text:title}),el("button",{type:"button",class:"x","aria-label":"Close",onclick:function(){shut(d)}},icon("x"))),q,ul,ft);dragShut(d,hd);
+ function pick(o){buzz(8);done(o);shut(d)}
  function draw(){var s=q.value.trim(),k=s.toLowerCase(),L=list.filter(function(o){return o!==last&&o.toLowerCase().indexOf(k)>-1});ul.textContent="";ft.textContent="";
   L.forEach(function(o){ul.appendChild(el("li",{},el("button",{type:"button","aria-current":o===now?"true":null,onclick:function(){pick(o)}},o,o===now&&icon("ok"))))});
   if(!L.length)ul.appendChild(el("li",{class:"hint",text:"Nothing matches."}));
   if(last)ft.appendChild(el("button",{type:"button",class:"btn sec",text:last,onclick:function(){pick(last)}}));
   else if(s.length>1&&!list.some(function(o){return o.toLowerCase()===k}))ft.appendChild(el("button",{type:"button",class:"btn",text:"Use \u201c"+s+"\u201d",onclick:function(){pick(s)}}));ft.hidden=!ft.firstChild}
  q.oninput=draw;q.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();var b=ul.querySelector("button")||ft.querySelector("button");if(b&&q.value.trim())b.click()}};
- d.onclose=function(){d.remove()};draw();document.body.appendChild(d);d.showModal();var cur=ul.querySelector('[aria-current]');if(cur)cur.scrollIntoView({block:"center"});if(matchMedia("(pointer:fine)").matches)q.focus();else d.querySelector(".x").focus()}
+ d.onclose=function(){if(!d._out)d.remove()};draw();document.body.appendChild(d);d.showModal();recede(d);var cur=ul.querySelector('[aria-current]');if(cur)cur.scrollIntoView({block:"center"});if(matchMedia("(pointer:fine)").matches)q.focus();else d.querySelector(".x").focus()}
 
 function clear(w){var e=w.querySelector(".err");if(e&&!e.hidden){e.hidden=true;w.classList.remove("bad");mk(w,false)}}
 function mk(w,b){w.querySelectorAll("input,select,button.in").forEach(function(i){b?i.setAttribute("aria-invalid","true"):i.removeAttribute("aria-invalid")})}
@@ -344,9 +402,9 @@ function addScreen(i,id){
  for(var s=0;s<i;s++)if(!complete(s)){go(P+(s+1));return}
  var st=STEPS[i],box=el("div");stepBox=box;
  bar(S.edit?"Edit client":"Add client",function(){i?go(P+i):S.edit?go("#/client/"+S.edit):go("#/")},!S.edit&&(S.v.business||i)?el("button",{type:"button",text:"Start again",onclick:function(){dialog("Start again?","This clears what you have entered for this client.",null,[["Clear and start again",function(){S=null;A.draft=null;keep();go("#/add/1")}],["Keep it",null,"sec"]])}}):null);app.querySelector(".bar .wrap").style.maxWidth="1080px";
- box.appendChild(el("ol",{class:"prog","aria-hidden":"true"},STEPS.map(function(_,n){return el("li",{class:n<=i?"on":""})})));
- box.appendChild(el("p",{class:"stepno",text:"Step "+(i+1)+" of 4"}));
- box.appendChild(el("h1",{tabindex:"-1","data-focus":true,text:st.name}));
+ var tw=tower(4,i,S.edit?hash(S.edit):1,"big hot");
+ app.appendChild(crown(el("div",{},el("p",{class:"stepno",text:"Step "+(i+1)+" of 4"}),el("h1",{tabindex:"-1","data-focus":true,text:st.name}),el("ol",{class:"prog","aria-hidden":"true"},STEPS.map(function(_,n){return el("li",{class:n<=i?"on":""})}))),null,tw,true));
+ requestAnimationFrame(function(){requestAnimationFrame(function(){lights(tw,i+1)})});
  var g=el("div",{class:"grid"});box.appendChild(g);
  if(i<3){st.f.forEach(function(f){var w=field(f);if(f.show)w.hidden=!f.show();g.appendChild(w)});if(i===2)facilities(g)}else finish(g);
  var cnt=el("span");function up(){cnt.textContent=count(docs(S).length,"document")+" to collect"}hooks.push(up);up();
@@ -424,11 +482,13 @@ function next(i){
  app.style.pointerEvents="none";setTimeout(function(){app.style.pointerEvents=""},600); // a double tap must not tick a document
  history.replaceState(null,"","#/client/"+c.id);route();if(!fresh)toast("Changes saved")}
 /* ---------- shared parts of a screen ---------- */
-function bar(label,back,right){app.appendChild(el("header",{class:"bar"},el("div",{class:"wrap"},el("button",{type:"button",onclick:back},icon("back"),label),right||null)))}
-function curve(){var d=el("div",{"aria-hidden":"true"});d.innerHTML='<svg class="curve" style="height:190px;left:auto;right:0;width:390px" viewBox="0 0 390 190"><path d="M215 0C300 28 368 84 390 172V0Z" fill="#213e7b"/><path d="M256 0C322 22 376 62 390 122V0Z" fill="#05529c"/></svg>';return d}
+function bar(label,back,right){app.appendChild(el("div",{class:"bar",role:"navigation","aria-label":"This page"},el("div",{class:"wrap"},el("button",{type:"button",onclick:back},icon("back"),label),right||null)))}
 function logo(){return el("img",{src:"logo.png",width:"588",height:"122",alt:"R&A Consultants, taxation and accounting services"})}
-function showNav(on){nav.textContent="";nav.hidden=!on;if(!on)return;
- nav.appendChild(el("div",{},[["#/","home","Home"],["#/add/1","plus","Add client"],["#/share","share","Share"],["#/help","help","Help"]].map(function(x){return el("a",{href:x[0],"aria-current":on===x[1]?"page":null,onclick:x[1]==="plus"?addClick:null},icon(x[1]),x[2])})))}
+var navOn="",TABS=[["#/","home","Home"],["#/add/1","plus","Add client"],["#/share","share","Share"],["#/help","help","Help"]];
+function showNav(on){navOn=on;if(!on)return;nav.hidden=false; // the bar stays, so the blue tab can slide to its new place
+ if(!nav.firstChild)nav.appendChild(el("div",{},el("i",{class:"pill","aria-hidden":"true"}),TABS.map(function(x){return el("a",{href:x[0],onclick:x[1]==="plus"?addClick:null},icon(x[1]),x[2])})));
+ [].forEach.call(nav.querySelectorAll("a"),function(a,i){if(TABS[i][1]===on){a.setAttribute("aria-current","page");nav.style.setProperty("--i",i)}else a.removeAttribute("aria-current")})}
+function tick(){var s=el("span",{class:"done","aria-hidden":"true"});s.appendChild(icon("ok"));return s}
 function waBtn(t,c){return el("a",{class:"btn wa "+(c||""),target:"_blank",rel:"noopener",href:usWa()},icon("chat"),t||"WhatsApp us")}
 function addClick(e){if(e)e.preventDefault();if(/^#\/add/.test(location.hash))return;
  if(CONFIG.FIREBASE&&!A.uid&&Object.keys(A.list).length&&!A.skip&&!A.draft){after="#/add/1";go("#/join");return}go("#/add/1")}
@@ -437,9 +497,9 @@ function accountBox(n){return el("section",{class:"box noprint"},el("h2",{text:"
 
 /* ---------- first visit ---------- */
 function welcome(){
- showNav("home");app.appendChild(el("main",{class:"gate"},curve(),el("div",{class:"in0"},logo(),
+ showNav("home");app.appendChild(el("main",{class:"gate"},el("div",{class:"hero tall"},scene([[5,0],[6,3],[7,1],[6,4],[4,2]].map(function(x,i){var t=tower(x[0],x[0],x[1]+(i===2?4:0),"show");t.style.setProperty("--n",i);return t}),"first"),el("div",{class:"wrap"},el("div",{class:"plate"},logo()),
   el("h1",{tabindex:"-1","data-focus":true,text:"Get client documents in on time"}),
-  el("p",{class:"lead",text:"Add a client, send the document list on WhatsApp, and see what is still pending."}),
+  el("p",{class:"lead",text:"Add a client, send the document list on WhatsApp, and watch each one light up as it arrives."}))),el("div",{class:"in0"},
   el("div",{class:"stack"},el("a",{class:"btn",href:"#/add/1",text:A.draft?"Continue adding your client":"Add your first client"}),el("p",{class:"small",text:"About 3 minutes. No account needed."}),
    CONFIG.FIREBASE&&el("a",{class:"btn sec",href:"#/signin",text:"Sign in"}),waBtn()),
   el("p",{class:"small trust",text:"R&A Consultants prepares financial statements for bank submission. Other bankers cannot see the clients you add."}),
@@ -452,14 +512,14 @@ function wipe(){var un=Object.keys(A.list).some(function(i){return A.uid?!A.list
 var used=Date.now();["pointerdown","keydown","scroll"].forEach(function(e){window.addEventListener(e,function(){used=Date.now()},{passive:true,capture:true})});
 function idle(){if(!A.uid||!auth||Date.now()-used<IDLE||!matchMedia("(pointer:fine)").matches||Object.keys(A.list).some(function(i){return!A.list[i].c}))return;var id=A.uid,m=A.email;auth.leave().catch(function(){}).then(function(){leaveTo(id,"#/signin");lastEmail=m;notice="You were signed out after 30 minutes without use."})}
 var IDLE=18e5;setInterval(idle,3e4);
+function city(all){return all.filter(function(c){return!finished(c)}).sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:b.at-a.at}).slice(0,7).map(function(c){var t=towerOf(c,"rise");t.onclick=function(){hot=c.id;homeY=window.scrollY;mark(t);go("#/client/"+c.id)};return t})}
 function home(){
  sweep();var all=Object.keys(A.list).map(function(i){return A.list[i]});
  if(!all.length&&!A.uid){welcome();return}
  showNav("home");
  var nm=first(A.me.bankerName||A.name),body=el("div",{class:"wrap"});
- app.appendChild(el("header",{class:"hero"},el("div",{"aria-hidden":"true"}),el("div",{class:"wrap"},el("div",{class:"r"},el("div",{class:"mk"},el("img",{src:"mark.png",width:"248",height:"122",alt:"R&A Consultants"})),el("span",{class:"gap"}),waBtn("WhatsApp us","slim"),CONFIG.FIREBASE&&el("button",{type:"button",class:"me","aria-label":A.uid?"Your account":"Sign in",onclick:function(){go(A.uid?"#/account":"#/signin")}},icon("me"))),
+ app.appendChild(el("header",{class:"hero main"},scene(city(all)),el("div",{class:"wrap"},el("div",{class:"r"},el("div",{class:"mk"},el("img",{src:"mark.png",width:"248",height:"122",alt:"R&A Consultants"})),el("span",{class:"gap"}),waBtn("WhatsApp us","slim"),CONFIG.FIREBASE&&el("button",{type:"button",class:"me","aria-label":A.uid?"Your account":"Sign in",onclick:function(){go(A.uid?"#/account":"#/signin")}},icon("me"))),
   el("h1",{tabindex:"-1","data-focus":true},"Assalamualaikum"+(nm?",":""),nm&&el("br"),nm))));
- app.querySelector(".hero>div").innerHTML='<svg class="curve" preserveAspectRatio="none" viewBox="0 0 390 212"><path d="M170 0C290 30 372 104 390 212V0Z" fill="#213e7b"/></svg>';
  app.appendChild(el("main",{class:"sheet"},body));
  function row(c){
   var w=pending(c),n=days(c.due),s=stage(c),act=null,L=[];
@@ -468,11 +528,13 @@ function home(){
    else L.push(el("span",{class:"fine"},icon("ok"),"All documents received"));
    if(!w.length&&!s)act=el("button",{type:"button",class:"btn two",text:"Get financials prepared",onclick:function(){askRefer(c)}})}
   if(s)L.push(el("span",{text:s}));
-  return el("li",{},el("a",{class:"open",href:"#/client/"+c.id},el("b",{text:c.v.business}),L),act)}
+  var t=towerOf(c,"mini"+(hot===c.id?" hot":""));return el("li",{},el("a",{class:"open",href:"#/client/"+c.id,onclick:function(){hot=c.id;homeY=window.scrollY;mark(t)}},t,el("span",{class:"tx"},el("b",{text:c.v.business}),L)),act)}
+ var n1=el("b"),n2=el("b"),stats=el("div",{class:"stats"},el("div",{class:"hd"},el("h2",{text:"Active clients"}),n1),el("div",{class:"hd"},el("h2",{text:"Documents pending"}),n2));
  function up(w){if(w&&w!=="status")return;body.textContent="";all=Object.keys(A.list).map(function(i){return A.list[i]});
   var live=all.filter(function(c){return!finished(c)}),done=all.filter(finished);
   live.sort(function(a,b){var x=pending(a).length?0:1,y=pending(b).length?0:1;return x-y||(a.due<b.due?-1:a.due>b.due?1:b.at-a.at)});
-  body.appendChild(el("div",{class:"hd"},el("h2",{text:"Active clients"}),el("b",{text:String(live.length)})));
+  roll(n1,live.length);roll(n2,live.reduce(function(t,c){return t+pending(c).length},0));body.appendChild(stats);
+  var ct=app.querySelector(".city");if(ct&&w){ct.textContent="";city(all).forEach(function(t){ct.appendChild(t)})}
   if(live.length)body.appendChild(el("ul",{class:"cl"},live.map(row)));
   else body.appendChild(el("div",{class:"none"},el("p",{style:"margin-bottom:18px",text:done.length?"No active clients right now.":"Your clients will show here, with the documents still pending."}),el("a",{class:"btn",href:"#/add/1",onclick:addClick,text:"Add a client"})));
   if(A.draft&&A.draft.v.business)body.insertBefore(el("section",{class:"box half"},el("p",{},el("b",{text:A.draft.v.business}),"Not finished yet"),el("a",{class:"btn sec",href:"#/add/1",text:"Continue"})),body.firstChild);
@@ -494,36 +556,39 @@ function attach(c,doc,name){
 function client(id){
  var c=has(A.list,id)?A.list[id]:null;if(!c){location.replace("#/");return}showNav("home");
  bar("My clients",function(){go("#/")});poll();
- var x=c.v,L=docs(c),due=el("div",{class:"due"}),pr=el("div",{class:"pr",role:"status"}),st=el("div",{class:"save"}),foot=el("div",{class:"stack"}),top=el("div",{class:"stack"}),mid=el("div"),stg=el("p",{class:"fine",style:"margin-top:6px"});
+ var x=c.v,L=docs(c),due=el("div",{class:"due"}),pr=el("div",{class:"pr",role:"status"}),gn=el("b",{class:"gn"}),pt=document.createTextNode(""),pb=el("i"),tw=towerOf(c,"big hot"),had=null,st=el("div",{class:"save"}),foot=el("div",{class:"stack"}),top=el("div",{class:"stack"}),mid=el("div"),stg=el("p",{class:"fine",style:"margin-top:6px"});
  function up(){
   var w=pending(c),got=L.length-w.length,n=days(c.due),s=stage(c),ref=c.ref==="yes";
   due.textContent="";if(w.length){due.appendChild(el("span",{},"Documents due ",el("b",{class:n<=0?"now":"",text:(n===0?"today, ":n===1?"tomorrow, ":"")+(n===0||n===1?short(c.due):nice(c.due))})));due.appendChild(el("button",{type:"button",class:"txt noprint","aria-label":"Change the due date",text:"Change",onclick:changeDue}))}
-  pr.className="pr"+(w.length?"":" all");pr.textContent="";pr.appendChild(document.createTextNode(w.length?got+" of "+L.length+" received":"All documents received"));pr.appendChild(el("div",{"aria-hidden":"true"},el("i",{style:"width:"+got/L.length*100+"%"})));
+  if(!pr.firstChild){pr.appendChild(gn);pr.appendChild(pt);pr.appendChild(el("div",{"aria-hidden":"true"},pb))}
+  pr.className="pr"+(w.length?"":" all");gn.hidden=!w.length;roll(gn,got);pt.data=w.length?" of "+L.length+" received":"All documents received";pb.style.transform="scaleX("+got/L.length+")";
+  if(had!==got){lights(tw,got);if(had!==null&&!w.length)lanterns(tw);had=got}
   stg.textContent=s&&!(ref&&c.status==="New")?s:"";stg.hidden=!stg.textContent;
   st.className="save"+(c.s||!c.fail?"":" bad");st.textContent="";
-  st.appendChild(el("span",{text:c.s?"Saved"+(c.remind||c.sent?". Last WhatsApp message: "+short(c.remind||c.sent):""):c.fail?"Not saved yet. It will try again by itself.":"Saving\u2026"}));
+  st.appendChild(el("span",{text:c.s?"Saved"+(c.remind||c.sent?". Last WhatsApp message: "+short(c.remind||c.sent):""):c.fail?navigator.onLine===false?"No internet. Kept on this device, and sent by itself when you are back online.":"Not saved yet. It will try again by itself.":"Saving\u2026"}));
   if(!c.s&&c.fail)st.appendChild(el("button",{type:"button",class:"txt",text:"Try now",onclick:function(){c.fail=0;tries=0;flush()}}));
   mid.textContent="";
-  if(ref&&!finished(c))mid.appendChild(el("section",{class:"sent"},el("h2",{text:"Sent to R&A Consultants"}),el("p",{text:"We will contact you shortly."+(w.length?" Keep collecting the pending documents.":"")}),
+  if(ref&&!finished(c))mid.appendChild(el("section",{class:"sent"},tick(),el("h2",{text:"Sent to R&A Consultants"}),el("p",{text:"We will contact you shortly."+(w.length?" Keep collecting the pending documents.":"")}),
     el("a",{class:"btn",target:"_blank",rel:"noopener",href:wa(CONFIG.WHATSAPP,"Assalam o Alaikum, this is about the financial statements of "+x.business.trim()+".\nReference: "+c.id+"\n"+x.bankerName.trim()+", "+x.bank.trim()+", "+x.branch.trim())},icon("chat"),"Message us about this client"),
     el("div",{class:"links"},el("button",{type:"button",class:"txt",text:"Add next client",onclick:function(){addClick()}}),el("a",{class:"txt",href:"#/share",text:"Share with a colleague"}))));
   if(c.ref==="fail")mid.appendChild(el("section",{class:"box"},el("h2",{text:"Not sent yet"}),el("p",{text:"The request did not reach us. Try again, or tell us on WhatsApp."}),el("div",{class:"stack"},el("button",{type:"button",class:"btn",text:"Try again",onclick:function(){refer(c)}}),el("a",{class:"btn sec",target:"_blank",rel:"noopener",href:wa(CONFIG.WHATSAPP,"Assalam o Alaikum, please prepare the financial statements of "+x.business.trim()+".\nReference: "+c.id+"\n"+x.bankerName.trim()+", "+x.bank.trim()+", "+x.branch.trim()),text:"Tell us on WhatsApp"}))));
   if(CONFIG.FIREBASE&&!A.uid)mid.appendChild(accountBox(Object.keys(A.list).length));
   foot.textContent="";top.textContent="";var low=w.length;
   if(w.length&&!finished(c))top.appendChild(remindBtn(c,!c.sent?"Send the list on WhatsApp":(c.remind||c.sent)===iso(new Date())?"Sent today: "+w.length+" pending":"Remind client: "+w.length+" pending"));
-  if(!ref&&c.ref!=="fail"&&!finished(c)){var wait=c.ref==="wait",to=low?foot:top;to.appendChild(el("button",{type:"button",class:"btn"+(w.length?" sec":""),disabled:wait,text:wait?"Sending\u2026":"Get the financials prepared",onclick:function(){askRefer(c)}}));to.appendChild(el("p",{class:"small",style:"margin-top:-4px;grid-column:1/-1",text:"We will contact you shortly."}))}
+  if(!ref&&c.ref!=="fail"&&!finished(c)){var wait=c.ref==="wait",to=low?foot:top;to.appendChild(el("button",{type:"button",class:"btn"+(w.length?" sec":""),disabled:wait,text:wait?"Sending\u2026":"Get the financials prepared",onclick:function(){askRefer(c)}},wait&&el("i",{class:"spin"})));to.appendChild(el("p",{class:"small",style:"margin-top:-4px;grid-column:1/-1",text:"We will contact you shortly."}))}
   ff.hidden=!foot.firstChild;tt.hidden=!top.firstChild;if(lg)lg.hidden=!w.length||finished(c)}
  function changeDue(){var i=el("input",{class:"in",type:"date",min:iso(new Date()),id:"nd"});i.value=c.due;
   dialog("Documents due by",null,el("div",{style:"margin-top:14px"},el("label",{class:"l",for:"nd",style:"position:absolute;left:-9999px",text:"Due date"}),i),[["Save",function(){if(!i.value||i.value<iso(new Date())&&i.value!==c.due){toast("Choose today or a later date");return false}if(i.value!==c.due){c.due=i.value;touch(c);up()}}],["Cancel",null,"sec"]])}
  var seg=el("div",{class:"seg",role:"radiogroup","aria-label":"Message language"},[["en","English"],["ur","اردو"]].map(function(o){var r=el("input",{type:"radio",name:"lang"});r.checked=c.lang===o[0];r.onchange=function(){c.lang=o[0];c.at=Date.now();c.c=0;keep();later(900);up()};return el("label",{},r,el("span",{lang:o[0],text:o[1]}))}));
  var lg,ff=el("div",{class:"acts noprint"},foot),tt=el("div",{class:"acts noprint"},top);
- app.appendChild(el("main",{class:"page wrap"},
-  el("div",{class:"ph"},el("img",{src:"logo.png",alt:"R&A Consultants"}),el("div",{},x.bankerName,el("br"),x.bank+", "+x.branch,el("br"),x.bankerPhone)),
-  el("h1",{tabindex:"-1","data-focus":true,text:x.business}),
+ app.appendChild(el("div",{class:"ph"},el("img",{src:"logo.png",alt:"R&A Consultants"}),el("div",{},x.bankerName,el("br"),x.bank+", "+x.branch,el("br"),x.bankerPhone)));
+ app.appendChild(crown(el("div",{},el("h1",{tabindex:"-1","data-focus":true,text:x.business}),
   el("p",{class:"who"},(x.contact||"").trim()+((x.contact||"").trim()&&mobile(x.clientPhone)?", ":""),mobile(x.clientPhone)&&el("a",{href:"tel:+"+mobile(x.clientPhone),text:x.clientPhone})),
-  stg,due,pr,tt,
+  pr,stg),null,tw));app.querySelector(".hero").classList.add("one");
+ app.appendChild(el("main",{class:"page wrap"},
+  due,tt,
   el("ul",{class:"docs"},L.map(function(d){var i=el("input",{type:"checkbox"}),m=el("em");function t(){m.textContent=c.tick[d.id]?short(c.tick[d.id]):"Pending"}i.checked=!!c.tick[d.id];t();
-   i.onchange=function(){if(i.checked)c.tick[d.id]=iso(new Date());else delete c.tick[d.id];t();touch(c);up()};
+   i.onchange=function(){buzz(8);if(i.checked)c.tick[d.id]=iso(new Date());else delete c.tick[d.id];t();touch(c);up()};
    hooks.push(function(){i.checked=!!c.tick[d.id];t()});
    return el("li",{},el("label",{},i,el("span",{},el("b",{text:d.en}),el("small",{text:d.enh})),m),attach(c,d.id,d.en))}),
    el("li",{},el("p",{class:"oth"},"Anything else"),attach(c,"other","another document"))),
@@ -539,7 +604,8 @@ var installer=null;window.addEventListener("beforeinstallprompt",function(e){e.p
 function help(){
  showNav("help");bar("Help",function(){go("#/")});
  function r(ic,t,s,f,href){return el("li",{},href?el("a",{href:href,target:/^http/.test(href)?"_blank":null,rel:"noopener"},icon(ic),el("span",{},t,s&&el("small",{text:s}))):el("button",{type:"button",onclick:f},icon(ic),el("span",{},t,s&&el("small",{text:s}))))}
- app.appendChild(el("main",{class:"page wrap"},el("h1",{tabindex:"-1","data-focus":true,text:"How it works"}),
+ app.appendChild(crown("How it works","Each client is a building. A floor lights up for every document received.",[tower(4,1,1,"rise"),tower(5,3,4,"rise"),tower(6,6,3,"rise")]));
+ app.appendChild(el("main",{class:"page wrap"},
   el("ol",{class:"how"},["Add a client. The document list is made from your answers.","Send the list to the client on WhatsApp, in English or Urdu. They can upload files from the link.","Attach files that reach you, or tick what you have on paper. Reminders name only what is still pending.","Press \u201cGet the financials prepared\u201d and we will contact you shortly."].map(function(t){return el("li",{text:t})})),
   el("div",{class:"stack",style:"margin-top:22px"},waBtn("WhatsApp 0334\u00a03832314")),
   el("ul",{class:"rows"},
@@ -552,8 +618,9 @@ function help(){
 /* ---------- share ---------- */
 function sharePage(){
  showNav("share");bar("Share",function(){go("#/")});
- app.appendChild(el("main",{class:"page wrap"},el("h1",{tabindex:"-1","data-focus":true,text:"Share with a colleague"}),el("p",{class:"lead",text:"They get this message with the link. Your clients are not shared."}),
-  el("blockquote",{class:"quote"},SHARE.split("\n").map(function(t){return el("p",{text:t})})),
+ app.appendChild(crown("Share with a colleague","They get this message with the link. Your clients are not shared."));
+ app.appendChild(el("main",{class:"page wrap"},
+  el("blockquote",{class:"quote"},el("img",{src:"preview.png",width:"1200",height:"630",alt:""}),SHARE.split("\n").map(function(t){return el("p",{text:t})})),
   el("div",{class:"stack",style:"margin-top:22px"},el("a",{class:"btn wa",target:"_blank",rel:"noopener",href:wa("",SHARE)},icon("chat"),"Share on WhatsApp"),
    el("button",{type:"button",class:"btn sec",text:navigator.share?"Share another way":"Copy the message",onclick:function(){if(navigator.share)navigator.share({text:SHARE}).catch(function(){});else navigator.clipboard.writeText(SHARE).then(function(){toast("Copied")},function(){toast("Press and hold the message to copy it")})}}))))}
 
@@ -571,13 +638,13 @@ function why(e){var c=String(e&&e.code||e||"");
  return navigator.onLine===false||/network|fetch|import/i.test(c+(e&&e.message||""))?"No connection. Check your internet and try again.":"That did not work. Please try again."}
 function confirmBox(){var m=el("p",{class:"msg",role:"alert",hidden:true});return el("section",{class:"box"},el("h2",{text:"Confirm your email"}),el("p",{text:"Open the link we sent to "+A.email+" to see your saved clients on this device. Check your spam folder too."}),m,el("div",{class:"stack",style:"margin-top:12px"},el("button",{type:"button",class:"btn",text:"I have confirmed it",onclick:function(){run(this,m,async function(){var u=await auth.refresh();if(!u||!u.verified){say(m,"Not confirmed yet. Open the link in the email first.");return}A.verified=true;A.hold=0;keep();await pull();later(100);route()})}}),el("button",{type:"button",class:"btn sec",text:"Send the link again",onclick:function(){run(this,m,async function(){await auth.verify();say(m,"Sent. Check your inbox.",true)})}})))}
 function gate(title,lead,parts){var m=el("p",{class:"msg",role:"alert",hidden:true});showNav("home");
- app.appendChild(el("main",{class:"gate short"},curve(),el("div",{class:"in0"},el("a",{href:"#/","aria-label":"Back to the start"},logo()),el("h1",{tabindex:"-1","data-focus":true,text:title}),lead&&el("p",{class:"lead",text:lead}),parts(m))));getAuth().catch(function(){})}
+ app.appendChild(el("main",{class:"gate short"},el("div",{class:"hero sub"},scene(),el("div",{class:"wrap"},el("a",{class:"plate",href:"#/","aria-label":"Back to the start"},logo()),el("h1",{tabindex:"-1","data-focus":true,text:title}),lead&&el("p",{class:"lead",text:lead}))),el("div",{class:"in0"},parts(m))));getAuth().catch(function(){})}
 function say(m,t,good){m.textContent=t;m.hidden=!t;m.className="msg"+(good?" good":"")}
 function emailF(){var i=el("input",{class:"in",type:"email",id:"em",name:"email",autocomplete:"username",inputmode:"email",maxlength:120,required:true});i.value=lastEmail;return[i,el("div",{},el("label",{class:"l",for:"em",style:"display:block;font-weight:600;font-size:15px;margin-bottom:7px",text:"Email"}),i)]}
 function passF(isNew,label){var i=el("input",{class:"in",type:"password",id:"pw",name:"password",autocomplete:isNew?"new-password":"current-password",maxlength:100,style:"padding-right:52px"}),b=el("button",{type:"button",class:"eye","aria-label":"Show password","aria-pressed":"false",onclick:function(){var s=i.type==="password";i.type=s?"text":"password";b.setAttribute("aria-pressed",String(s));b.setAttribute("aria-label",s?"Hide password":"Show password")}},icon("eye"));
  return[i,el("div",{},el("label",{for:"pw",style:"display:block;font-weight:600;font-size:15px;margin-bottom:7px",text:label||"Password"}),el("div",{style:"position:relative"},i,b),isNew&&el("p",{class:"hint",text:"At least 8 characters. Do not use your bank password here."}))]}
 var lastEmail="";
-async function run(btn,m,f){var t=btn.textContent;btn.disabled=true;btn.textContent="Please wait\u2026";say(m,"");try{await getAuth();await f()}catch(e){say(m,why(e))}btn.disabled=false;btn.textContent=t}
+async function run(btn,m,f){var t=btn.textContent;btn.disabled=true;btn.textContent="Please wait\u2026";btn.appendChild(el("i",{class:"spin"}));say(m,"");try{await getAuth();await f()}catch(e){say(m,why(e))}btn.disabled=false;btn.textContent=t}
 function googleBtn(mode,m){var b=el("button",{type:"button",class:"btn sec",text:"Continue with Google",onclick:function(){if(!auth){run(b,m,function(){throw{code:"x"}});return}run(b,m,async function(){await enter(await auth.google(),mode)})}});return b}
 function signin(){gate("Sign in",notice||"See which clients still owe you documents.",function(m){
   var e=emailF(),p=passF(),b=el("button",{type:"submit",class:"btn",text:"Sign in"}),f=el("form",{novalidate:true},e[1],p[1],el("a",{class:"txt",style:"justify-self:end;margin-top:-8px",href:"#/reset",text:"Forgot password?"}),m,b);
@@ -616,7 +683,7 @@ function account(){
  function ver(){vf.textContent="";if(!A.verified&&!A.google)vf.appendChild(el("section",{class:"box"},el("h2",{text:"Confirm your email"}),el("p",{text:"Open the link we sent to "+A.email+", so you can reset your password if you forget it. Check your spam folder too."}),el("button",{type:"button",class:"btn sec",text:"Send the link again",onclick:function(){var b=this;run(b,m,async function(){await auth.verify();say(m,"Sent. Check your inbox.",true)})}})))}ver();
  getAuth().then(function(){return auth.refresh()}).then(function(u){if(u&&u.verified!==A.verified){A.verified=u.verified;keep();ver()}}).catch(function(){});
  S={v:Object.assign({},me),ns:{}};stepBox=el("div",{class:"grid"},BANKER.map(field));
- app.appendChild(el("main",{class:"page wrap"},el("h1",{tabindex:"-1","data-focus":true,text:me.bankerName||A.name||"Your account"}),el("p",{class:"lead",text:A.email}),vf,m,
+ app.appendChild(crown(me.bankerName||A.name||"Your account",A.email));app.appendChild(el("main",{class:"page wrap"},vf,m,
   el("h2",{class:"sub",style:"margin-bottom:16px",text:"Your details"}),stepBox,
   el("div",{class:"stack",style:"margin-top:24px"},el("button",{type:"button",class:"btn",text:"Save details",onclick:function(){var bad=[].filter.call(stepBox.children,function(w){return!check(w)});if(bad.length){bad[0].querySelector("input").focus();return}A.me=meOf(S.v);A.meAt=Date.now();A.meC=0;keep();later(50);toast("Details saved")}}),
    el("button",{type:"button",class:"btn sec",text:"Sign out",onclick:async function(){await flush();var un=Object.keys(A.list).some(function(i){return!A.list[i].c});
@@ -632,33 +699,39 @@ function account(){
 var G={lang:"en",v:{}};
 var T={en:{h:"Your business figures",s:"Use the last full year. Estimates are fine.",b:"Business name",y:"Year ended",f:["Total sales","Total purchases","Main expenses","Stock in hand","Money customers owe you","Money you owe suppliers"],go:"Send on WhatsApp",ra:"Send to R&A Consultants",e:"Enter the business name and at least one figure",o:"اردو",hint:"Rent, salaries, electricity and similar"},
  ur:{h:"آپ کے کاروباری اعداد",s:"پچھلے پورے سال کے اعداد لکھیں۔ اندازہ بھی ٹھیک ہے۔",b:"کاروبار کا نام",y:"سال کا اختتام",f:["کل فروخت","کل خریداری","بڑے اخراجات","موجودہ اسٹاک","گاہکوں سے وصول ہونے والی رقم","سپلائرز کو دینے والی رقم"],go:"واٹس ایپ پر بھیجیں",ra:"R&A Consultants کو بھیجیں",e:"کاروبار کا نام اور کم از کم ایک رقم لکھیں",o:"English",hint:"کرایہ، تنخواہیں، بجلی وغیرہ"}};
-var CT={en:{h:"Documents for ",by:" has asked for these so that R&A Consultants can prepare your financial statements.",up:"Upload",more:"Upload more",sent:"Received",u:"Only R&A Consultants can open these files. They are used only for your financial statements. To have them deleted, WhatsApp 0334 3832314.",ask:"Ask a question on WhatsApp",w:"Please wait\u2026",bad:"This link did not open. Check your internet and try again, or ask your banker for a new message.",r:"Try again",send:"Send the figures",done:"Received. Thank you.",no:"Not sent. Check your internet and try again.",other:"Any other document"},
- ur:{h:"دستاویزات: ",by:" نے یہ دستاویزات مانگی ہیں تاکہ R&A\u00a0Consultants آپ کے فنانشل اسٹیٹمنٹس تیار کر سکے۔",up:"اپ لوڈ کریں",more:"مزید اپ لوڈ کریں",sent:"موصول",u:"یہ فائلیں صرف R&A\u00a0Consultants دیکھ سکتا ہے اور صرف آپ کے فنانشل اسٹیٹمنٹس کے لیے استعمال ہوں گی۔ ختم کروانے کے لیے واٹس ایپ کریں: \u20660334 3832314\u2069",ask:"واٹس ایپ پر سوال پوچھیں",w:"انتظار کریں",bad:"لنک نہیں کھلا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں، یا اپنے بینکر سے نیا پیغام منگوائیں۔",r:"دوبارہ کوشش کریں",send:"اعداد بھیجیں",done:"موصول ہو گئے، شکریہ۔",no:"نہیں بھیجا جا سکا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",other:"کوئی اور دستاویز"}};
+var CT={en:{h:"Documents for ",by:" has asked for these so that R&A Consultants can prepare your financial statements.",up:"Upload",more:"Upload more",sent:"Received",u:"Only R&A Consultants can open these files. They are used only for your financial statements. To have them deleted, WhatsApp 0334 3832314.",ask:"Ask a question on WhatsApp",w:"Please wait\u2026",bad:"This link did not open. Check your internet and try again, or ask your banker for a new message.",r:"Try again",endh:"This request is finished",end:"Nothing more can be sent from this link. If you still have a document to share, please message your banker or R&A Consultants.",send:"Send the figures",done:"Received. Thank you.",no:"Not sent. Check your internet and try again.",other:"Any other document"},
+ ur:{h:"دستاویزات: ",by:" نے یہ دستاویزات مانگی ہیں تاکہ R&A\u00a0Consultants آپ کے فنانشل اسٹیٹمنٹس تیار کر سکے۔",up:"اپ لوڈ کریں",more:"مزید اپ لوڈ کریں",sent:"موصول",u:"یہ فائلیں صرف R&A\u00a0Consultants دیکھ سکتا ہے اور صرف آپ کے فنانشل اسٹیٹمنٹس کے لیے استعمال ہوں گی۔ ختم کروانے کے لیے واٹس ایپ کریں: \u20660334 3832314\u2069",ask:"واٹس ایپ پر سوال پوچھیں",w:"انتظار کریں",bad:"لنک نہیں کھلا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں، یا اپنے بینکر سے نیا پیغام منگوائیں۔",r:"دوبارہ کوشش کریں",endh:"یہ درخواست مکمل ہو چکی ہے",end:"اس لنک سے اب مزید کچھ نہیں بھیجا جا سکتا۔ اگر کوئی دستاویز باقی ہے تو اپنے بینکر یا R&A\u00a0Consultants کو پیغام بھیجیں۔",send:"اعداد بھیجیں",done:"موصول ہو گئے، شکریہ۔",no:"نہیں بھیجا جا سکا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",other:"کوئی اور دستاویز"}};
 var CV=null,CK="";
 function guest(){
  var q=new URLSearchParams(location.hash.slice(1)),c=(q.get("c")||"").split("."),id=(c[0]||q.get("figures")||"").replace(/[^A-Z0-9-]/g,"").slice(0,24),tk=c[1]||"",ur=G.lang==="ur",t=T[G.lang],ct=CT[G.lang];
  if(G.v.b===undefined)G.v.b=(q.get("b")||"").slice(0,60);
  if(CK!==location.hash){CK=location.hash;CV=tk?{s:"load"}:null;if(tk)ask()}
  if(ur&&!$("nq"))document.head.appendChild(el("style",{id:"nq",text:'@font-face{font-family:"Noto Nastaliq Urdu";font-weight:400 700;font-display:swap;src:url(urdu.woff2) format("woff2")}'}));
- function ask(){CV={s:"load"};post({action:"client",id:id,t:tk}).then(function(j){CV=j;CV.s="ok"},function(){CV={s:"bad"}}).then(function(){if(/^#(c|figures)=/.test(location.hash))guest()})}
+ function ask(){CV={s:"load"};post({action:"client",id:id,t:tk}).then(function(j){CV=j;CV.s="ok"},function(e){CV={s:e==="closed"?"closed":"bad"}}).then(function(){if(/^#(c|figures)=/.test(location.hash))guest()})}
  app.textContent="";hooks=[];stepBox=null;nav.hidden=true;document.title="R&A Consultants";
  var body=el("div",{class:ur?"ur":"",lang:G.lang});
- app.appendChild(el("main",{class:"fig"},el("div",{class:"top"},logo(),el("button",{type:"button",class:"txt lng",lang:ur?"en":"ur",text:t.o,onclick:function(){G.lang=ur?"en":"ur";guest()}})),body));
+ var hw=el("div",{class:ur?"ur":"",lang:G.lang});
+ function head(h,p,tw){var b=app.querySelector(".scene");if(b)b.remove();app.firstChild.insertBefore(scene(tw),app.firstChild.firstChild);hw.textContent="";hw.appendChild(h);if(p)hw.appendChild(p)}
+ app.appendChild(el("header",{class:"hero sub one guest"+(ur?" rt":"")},el("div",{class:"wrap"},el("div",{class:"r"},el("div",{class:"plate"},logo()),el("button",{type:"button",class:"txt lng",lang:ur?"en":"ur",text:t.o,onclick:function(){G.lang=ur?"en":"ur";guest()}})),hw)));
+ app.appendChild(el("main",{class:"fig"},body));skyNow();
  function add(){for(var i=0;i<arguments.length;i++)if(arguments[i])body.appendChild(arguments[i])}
- if(CV&&CV.s==="load"){add(el("p",{class:"lead",role:"status",text:ct.w}));return}
- if(CV&&CV.s==="bad"){add(el("p",{class:"lead",role:"alert",text:ct.bad}),el("button",{type:"button",class:"btn",text:ct.r,onclick:function(){ask();guest()}}));return}
+ if(CV&&CV.s==="load"){head(el("p",{class:"lead",role:"status",text:ct.w}));add(el("div",{class:"bones","aria-hidden":"true"},[1,2,3,4].map(function(){return el("i")})));return}
+ if(CV&&CV.s==="bad"){head(el("p",{class:"lead",role:"alert",text:ct.bad}));add(el("button",{type:"button",class:"btn",text:ct.r,onclick:function(){ask();guest()}}));return}
+ if(CV&&CV.s==="closed"){head(el("h1",{text:ct.endh}),el("p",{class:"lead",role:"alert",text:ct.end}),tower(6,6,1,"big"));add(el("a",{class:"btn wa",target:"_blank",rel:"noopener",href:wa(CONFIG.WHATSAPP,"")},icon("chat"),ct.ask));return}
+ function isIn(d){return!!(CV.files||{})[d.id]||CV.received.toLowerCase().indexOf(d.en.toLowerCase()+" (")>-1}
  var who=CV&&[CV.banker,CV.bank,CV.branch].join(", "),num=CV?mobile(CV.phone):"";
  if(CV){
   if(CV.business)G.v.b=CV.business;
   var L=docs({v:{form:CV.form.indexOf("Other")===0?"Other":CV.form,fs:CV.fs,fsPrev:CV.fsPrev,existing:CV.existing}}).filter(function(d){return d.id!=="fig"});L.push({id:"other",en:ct.other,ur:ct.other,enh:"",urh:""});
-  add(el("h1",{},ct.h,el("bdi",{text:CV.business})),el("p",{class:"lead",style:"color:inherit"},el("bdi",{text:who}),ct.by),
-   el("ul",{class:"docs up"},L.map(function(d){var n=(CV.files||{})[d.id],got=n||CV.received.toLowerCase().indexOf(d.en.toLowerCase()+" (")>-1,note=el("span",{class:"fn"+(got?" fine":""),role:"status",text:got?ct.sent+(n?" ("+n+")":""):""}),inp=el("input",{type:"file",multiple:true,accept:ACC,tabindex:"-1","aria-hidden":"true",class:"fi"}),b=el("button",{type:"button",class:"btn slim"+(got?" sec":""),"aria-label":(got?ct.more:ct.up)+": "+(ur?d.ur:d.en),onclick:function(){inp.click()}},got?ct.more:ct.up);
+  var in0=L.filter(function(d){return d.id!=="other"&&isIn(d)}).length,tw=tower(L.length-1,G.n===undefined?in0:Math.min(G.n,in0),hash(id),"big");
+  head(el("h1",{},ct.h,el("bdi",{text:CV.business})),el("p",{class:"lead"},el("bdi",{text:who}),ct.by),tw);if(G.n!==undefined&&in0>G.n)requestAnimationFrame(function(){requestAnimationFrame(function(){lights(tw,in0);if(in0===L.length-1)lanterns(tw);else buzz(8)})});G.n=in0;
+  add(   el("ul",{class:"docs up"},L.map(function(d){var n=(CV.files||{})[d.id],got=isIn(d),note=el("span",{class:"fn"+(got?" fine":""),role:"status",text:got?ct.sent+(n?" ("+n+")":""):""}),inp=el("input",{type:"file",multiple:true,accept:ACC,tabindex:"-1","aria-hidden":"true",class:"fi"}),b=el("button",{type:"button",class:"btn slim"+(got?" sec":""),"aria-label":(got?ct.more:ct.up)+": "+(ur?d.ur:d.en),onclick:function(){inp.click()}},got?ct.more:ct.up);
     inp.onchange=async function(){if(!inp.files.length)return;b.disabled=true;var bad=0,f=await sendFiles({id:id,t:tk},d.id,inp.files,function(t,e){bad=e||bad;note.className="fn"+(e?" now":"");note.textContent=t});b.disabled=false;inp.value="";if(f){CV.files=f;if(!bad)guest()}};
     return el("li",{class:"ur0"},el("span",{},el("b",{text:ur?d.ur:d.en}),(ur?d.urh:d.enh)&&el("small",{text:ur?d.urh:d.enh}),note),b,inp)})),
    el("h2",{style:"margin-top:34px;font-size:23px",text:t.h}),el("p",{class:"lead",text:t.s}))}
  var g=el("div",{class:"grid"}),nm=el("input",{class:"in nm",id:"gb",maxlength:120,autocomplete:"organization"});nm.value=G.v.b||"";nm.oninput=function(){G.v.b=nm.value;er.hidden=true};
  g.appendChild(el("div",{class:"f"},el("label",{class:"l",for:"gb",text:t.b}),nm));
- var ys=["June "+Y,"June "+(Y-1),"December "+Y,"December "+(Y-1)],sel=el("select",{class:"in",id:"gy"},ys.map(function(y){return el("option",{text:y,value:y})}));sel.value=G.v.y||(G.v.y=ys[new Date().getMonth()>5?0:1]);sel.onchange=function(){G.v.y=sel.value};
+ var ys=["June "+FY,"June "+(FY-1),"December "+(Y-1),"December "+(Y-2)],sel=el("select",{class:"in",id:"gy"},ys.map(function(y){return el("option",{text:y,value:y})}));sel.value=G.v.y||(G.v.y=ys[0]);sel.onchange=function(){G.v.y=sel.value};
  g.appendChild(el("div",{class:"f"},el("label",{class:"l",for:"gy",text:t.y}),sel));
  t.f.forEach(function(l,i){var k="g"+i,inp=el("input",{class:"in",id:k,inputmode:"numeric",maxlength:17,autocomplete:"off"}),w=el("b");
   function wd(){w.textContent=G.v[i]>=1e5?"PKR "+words(G.v[i]):""}
@@ -667,10 +740,10 @@ function guest(){
  var er=el("p",{class:"err",role:"alert",hidden:true,text:t.e});
  function msg(){return"*"+(G.v.b||"").trim()+"*\n"+T.en.y+": "+G.v.y+(id?"\nReference: "+id:"")+"\n\n"+T.en.f.map(function(l,i){return l+": "+(G.v[i]===undefined||G.v[i]===""?"not given":pkr(G.v[i]))}).join("\n")}
  function a(n,cls,l){return el("a",{class:"btn "+cls,target:"_blank",rel:"noopener",href:"https://wa.me/",onclick:function(e){if(!(G.v.b||"").trim()||![0,1,2,3,4,5].some(function(i){return G.v[i]>0})){e.preventDefault();er.hidden=false;return}this.href=wa(n,msg())}},icon("chat"),l)}
- if(!CV){add(el("h1",{text:t.h}),el("p",{class:"lead",text:t.s}),g,er,el("div",{class:"stack"},a("","",t.go),a(CONFIG.WHATSAPP,"sec",t.ra)));return}
+ if(!CV){head(el("h1",{text:t.h}),el("p",{class:"lead",text:t.s}));add(g,er,el("div",{class:"stack"},a("","",t.go),a(CONFIG.WHATSAPP,"sec",t.ra)));return}
  var ok=el("p",{class:"fine",role:"status",style:"margin-top:10px",text:CV.fig?ct.done:""});
  add(g,er,ok,el("div",{class:"stack"},el("button",{type:"button",class:"btn",text:ct.send,onclick:function(){var b=this;ok.textContent="";
-   if(!(G.v.b||"").trim()||![0,1,2,3,4,5].some(function(i){return G.v[i]>0})){er.textContent=t.e;er.hidden=false;return}er.hidden=true;b.disabled=true;b.textContent=ct.w;
+   if(!(G.v.b||"").trim()||![0,1,2,3,4,5].some(function(i){return G.v[i]>0})){er.textContent=t.e;er.hidden=false;return}er.hidden=true;b.disabled=true;b.textContent=ct.w;b.appendChild(el("i",{class:"spin"}));
    post({action:"figures",id:id,t:tk,business:G.v.b,year:G.v.y,values:[0,1,2,3,4,5].map(function(i){return G.v[i]||""})}).then(function(){CV.fig=1;ok.textContent=ct.done},function(){er.textContent=ct.no;er.hidden=false}).then(function(){b.disabled=false;b.textContent=ct.send})}}),
    el("a",{class:"btn sec",target:"_blank",rel:"noopener",href:wa(num||CONFIG.WHATSAPP,""),text:ct.ask})),el("p",{class:"small",style:"margin-top:22px",text:ct.u}))}
 
@@ -679,16 +752,16 @@ var started=false;
 var SCREENS={add:function(p){addScreen(+p[1])},edit:function(p){addScreen(+p[2],p[1])},client:function(p){client(p[1])},share:sharePage,help:help,signin:signin,join:join,reset:reset,account:account};
 function route(){
  var h=location.hash;if(/^#(c|figures)=/.test(h)){guest();return}
- var p=h.replace(/^#\/?/,"").split("/");app.textContent="";hooks=[];stepBox=null;showNav(false);document.querySelectorAll("dialog").forEach(function(d){d.remove()});
+ var p=h.replace(/^#\/?/,"").split("/");app.textContent="";hooks=[];stepBox=null;navOn="";skyNow();document.documentElement.classList.remove("back");document.querySelectorAll("dialog").forEach(function(d){d.remove()});
  if(p[0]!=="add"&&p[0]!=="edit"&&p[0]!=="account")S=null;
  if(p[0]!=="edit"&&A.ed){A.ed=null;keep()}
  if(p[0]!=="join"&&p[0]!=="signin"&&p[0]!=="reset"&&after&&p[0]!=="add")after="";
  if(!CONFIG.FIREBASE&&/^(join|signin|reset|account)$/.test(p[0]))p=[""];
  if(A.uid&&/^(join|signin)$/.test(p[0]))p=[""];
  (has(SCREENS,p[0])?SCREENS[p[0]]:home)(p);
- var t=app.querySelector("h1");document.title=(p[0]?t&&t.textContent+" | ":"")+"R&A Consultants";
+ nav.hidden=!navOn;var t=app.querySelector("h1");document.title=(p[0]?t&&t.textContent+" | ":"")+"R&A Consultants";
  if(started){window.scrollTo(0,0);var f=app.querySelector("[data-focus]");if(f)f.focus({preventScroll:true})}started=true}
-window.addEventListener("hashchange",route);
+window.addEventListener("hashchange",travel);last0=location.hash;
 route();
 (function(){var s=$("splash");if(!s)return;var seen;try{seen=sessionStorage.getItem("ra2_seen");sessionStorage.setItem("ra2_seen","1")}catch(e){}
  if(seen||/^#(c|figures)=/.test(location.hash))s.remove();else setTimeout(function(){s.classList.add("go");setTimeout(function(){s.remove()},260)},Math.max(0,1000-performance.now()))})();
@@ -696,4 +769,6 @@ later(1500);poll();
 if(A.uid)getAuth().then(function(){return auth.ready()}).then(function(u){
   if(!u||u.uid!==A.uid){store("ra2_last",null);lastEmail=A.email;A=load("")||blank();notice="Please sign in again to see your clients.";go("#/signin");return}
   return pull().then(function(){later(100)})}).catch(function(){});
+/* A copy of the page is kept for bankers, so it opens without internet. Clients open their link once, so they are not asked to download it. */
+if("serviceWorker"in navigator&&!/^#(c|figures)=/.test(location.hash))window.addEventListener("load",function(){setTimeout(function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})},2500)});
 })();
